@@ -35,15 +35,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.loader.err canvas {
-  opacity: 0.2;
-}
-
-.loader.err .loader-pct {
-  max-width: 240px;
-  color: #f2e9dd;
-}
-
 .load-mark {
   width: 54px;
   height: 54px;

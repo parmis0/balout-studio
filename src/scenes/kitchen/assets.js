@@ -13,8 +13,6 @@ const LIGHTMAPS = [
   'movers',
 ];
 
-const TYPICAL_SIZE = 1.2e6; // bytes, for servers that do not tell the size
-
 const loadJson = async (url) => (await fetch(url)).json();
 
 /** Cameras and openable parts, as exported from Blender. */
@@ -28,21 +26,10 @@ export async function loadSceneData(assets) {
 
 /* ---------- model ---------- */
 
-async function download(url, onProgress) {
+async function download(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  const total = Number(response.headers.get('content-length')) || 0;
-  const chunks = [];
-  let loaded = 0;
-  const reader = response.body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    loaded += value.length;
-    onProgress({ loaded, total });
-  }
-  return new Blob(chunks).arrayBuffer();
+  return response.arrayBuffer();
 }
 
 /** The light model is a gzipped GLB, carried in the binary chunk of a tiny GLB. */
@@ -55,16 +42,14 @@ async function unpackGlb(packed) {
   return new Response(stream).arrayBuffer();
 }
 
-/** `model`: { light, full } of config/models.js; `onProgress` gets the share that is downloaded, 0 to 1. */
-export async function loadKitchenModel(model, onProgress) {
-  const report = ({ loaded, total }) =>
-    onProgress(total ? loaded / total : Math.min(0.95, loaded / TYPICAL_SIZE));
+/** `model`: { light, full } of config/models.js. */
+export async function loadKitchenModel(model) {
   try {
-    const glb = await unpackGlb(await download(model.light, report));
+    const glb = await unpackGlb(await download(model.light));
     return await withGltfLoader((loader) => loader.parseAsync(glb.slice(0), ''));
   } catch (error) {
     console.warn('Light kitchen model unavailable, loading the full one.', error);
-    return withGltfLoader((loader) => loader.loadAsync(model.full, report));
+    return withGltfLoader((loader) => loader.loadAsync(model.full));
   }
 }
 

@@ -1,6 +1,5 @@
 import { bindSiteData } from './lib/bind-site-data.js';
 import { $$ } from './lib/dom.js';
-import { isSmallScreen } from './lib/media.js';
 import { ScrollTrigger } from './lib/motion.js';
 import { nextTask } from './lib/next-task.js';
 import { rememberScroll, restoreScroll } from './lib/scroll-position.js';
@@ -67,12 +66,9 @@ async function start() {
   if (document.readyState === 'complete') ScrollTrigger.refresh();
   if (document.fonts.status !== 'loaded') document.fonts.ready.then(() => ScrollTrigger.refresh());
 
-  // Phones open on a picture of the kitchen; its 3D version waits until the page itself is there.
-  if (isSmallScreen() && document.readyState !== 'complete') {
-    addEventListener('load', startKitchen);
-  } else {
-    startKitchen();
-  }
+  // The hero opens on a picture of the kitchen; its 3D version waits until the page itself is there.
+  if (document.readyState === 'complete') startKitchen();
+  else addEventListener('load', startKitchen);
 
   initCabinet();
   initDoor();

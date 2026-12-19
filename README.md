@@ -193,11 +193,11 @@ The light is baked in Blender Cycles, so nothing is lit in real time. Models are
 lightmaps are AVIF with a WebP fallback, phones get smaller files, and the cabinet and door are only
 downloaded when their section is near.
 
-Before the loading screen opens, `src/scenes/kitchen/warm-up.js` compiles the shaders and uploads the
+Before the 3D kitchen appears, `src/scenes/kitchen/warm-up.js` compiles the shaders and uploads the
 textures, so the first seconds do not stutter.
 
 - The 3D scenes never block the page, and draw only while something moves.
-- Phones open on a picture of the kitchen (`public/assets/img/hero-first*`); the 3D version takes over
+- The page opens on a picture of the kitchen (`public/assets/img/hero-first*`); the 3D version takes over
   when it is ready. After a change to the model, the light or the first camera, take these pictures again.
 - `src/main.js` starts the page in small steps, and lays it out section by section.
 - The two font files are requested first, so text is laid out once.

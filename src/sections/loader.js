@@ -1,12 +1,12 @@
 import { $ } from '../lib/dom.js';
-import { emit, on } from '../lib/events.js';
+import { emit } from '../lib/events.js';
 import { formatNumber } from '../../shared/format.js';
-import { isSmallScreen, prefersReducedMotion } from '../lib/media.js';
+import { prefersReducedMotion } from '../lib/media.js';
 
 /*
- * Loading screen: the growth rings of an oak. The rings follow the real download; when the kitchen is
- * ready the camera goes through the trunk and the rings open onto it. Phones do not wait for the 3D
- * version: there the rings open onto a picture of it. Nothing here delays the page.
+ * Loading screen: the growth rings of an oak. They grow for a moment, then the camera goes through the
+ * trunk and the rings open onto a picture of the kitchen. The 3D version is not waited for; it takes
+ * over from the picture when it is ready. Nothing here delays the page.
  */
 const COLORS = {
   background: '#15100c',
@@ -18,9 +18,8 @@ const COLORS = {
 const FIRST_RADIUS = 74; // leaves room for the logo
 const POINTS = 160; // per ring
 const GROWING_RINGS = 3; // rings that grow at the same time
-const DOWNLOAD_SHARE = 0.86; // the rest is unpacking and compiling shaders
 const MAX_OPENING_TIME = 4000; // ms
-const GROWING_TIME = 500; // ms the rings get on phones
+const GROWING_TIME = 500; // ms
 
 const screen = $('#loader');
 const content = $('#loaderIn');
@@ -33,9 +32,8 @@ let height;
 let maxRadius;
 let rings = [];
 
-let target = 0; // progress reported by the download
-let shown = 0; // progress on screen, eased
-let openTime = -1; // seconds since the kitchen was ready; -1 while loading
+let shown = 0; // growth on screen, 0 to 1
+let openTime = -1; // seconds since the picture was ready; -1 while loading
 let shownAtOpen = 0;
 let opening = 0; // 0 closed, 1 fully open
 let lastFrame = 0;
@@ -192,8 +190,7 @@ function tick(now) {
   lastFrame = now;
 
   if (openTime < 0) {
-    shown += (target - shown) * Math.min(1, deltaTime * 5);
-    if (target >= DOWNLOAD_SHARE && target < 0.97) target += deltaTime * 0.02;
+    shown += (1 - shown) * Math.min(1, deltaTime * 5);
   } else {
     advanceOpening(deltaTime);
     if (opening === 1) {
@@ -219,27 +216,12 @@ function open() {
   setTimeout(finish, MAX_OPENING_TIME); // whatever happens, the kitchen is never left covered
 }
 
-function showError() {
-  finished = true;
-  screen.classList.add('err');
-  label.textContent = 'مرورگر شما نمایش سه‌بعدی را پشتیبانی نمی‌کند.';
-}
-
 export function initLoader() {
   resize();
   addEventListener('resize', resize);
   frameId = requestAnimationFrame(tick);
 
-  if (isSmallScreen()) {
-    target = 1;
-    const picture = $('#heroPicture');
-    const grown = new Promise((resolve) => setTimeout(resolve, GROWING_TIME));
-    Promise.all([picture.decode().catch(() => {}), grown]).then(open);
-    return;
-  }
-  on('kitchen:progress', (progress) => {
-    target = Math.max(target, Math.min(1, progress) * DOWNLOAD_SHARE);
-  });
-  on('kitchen:ready', open);
-  on('kitchen:error', showError);
+  const picture = $('#heroPicture');
+  const grown = new Promise((resolve) => setTimeout(resolve, GROWING_TIME));
+  Promise.all([picture.decode().catch(() => {}), grown]).then(open);
 }

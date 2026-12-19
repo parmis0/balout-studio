@@ -13,7 +13,7 @@ function findTextures(scene) {
 }
 
 /**
- * Does the slow first-time work behind the loading screen, in small steps, so the opening of the
+ * Does the slow first-time work behind the picture of the kitchen, in small steps, so the opening of the
  * kitchen does not stutter: shaders, textures, and one whole frame.
  */
 export async function warmUp(renderer, scene, camera) {

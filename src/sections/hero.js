@@ -46,7 +46,7 @@ const playShortIntro = () => gsap.delayedCall(prefersReducedMotion ? 0 : 1.2, dr
 
 function playIntro() {
   gsap
-    .timeline({ delay: prefersReducedMotion ? 0 : 2.2 })
+    .timeline({ delay: prefersReducedMotion ? 0 : 1.2 })
     .fromTo('.hero-copy .kicker', { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8 })
     .fromTo(
       '.hero h1 .motion-line',
@@ -213,9 +213,8 @@ function requestCurrentPart(event) {
 export function initHero() {
   gsap.set(panel, { ...hiddenPanel(), visibility: 'hidden' });
 
-  const startsWithPicture = isSmallScreen();
-  if (startsWithPicture) gsap.set('.discover', { autoAlpha: 0 });
-  on('hero:open', startsWithPicture ? playShortIntro : playIntro);
+  gsap.set('.discover', { autoAlpha: 0 });
+  on('hero:open', isSmallScreen() ? playShortIntro : playIntro);
   on('kitchen:ready', () => {
     hero.classList.add('live');
     showControls();

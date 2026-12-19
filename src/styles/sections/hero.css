@@ -285,31 +285,43 @@
 }
 
 .hero-picture {
-  display: none;
+  position: absolute;
+  inset: 0;
 }
 
-@media (max-width: 800px), (max-height: 500px) {
-  .hero-picture {
-    display: block;
-    position: absolute;
-    inset: 0;
-  }
+.hero-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
+/*
+ * Computers: the picture shows 1.32 times the 16:9 view of the camera, so it can be sized exactly like
+ * the 3D kitchen at every window shape. --view is the width of that 16:9 view; its limits are those of
+ * fitFov() in scenes/kitchen/camera-rig.js.
+ */
+@media (min-width: 801px) and (min-height: 501px) and (min-aspect-ratio: 1) {
   .hero-picture img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    --view: max(min(100vw, 177.78svh), 142.8svh);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    width: max(calc(var(--view) * 1.32), 100%);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 16 / 9;
   }
+}
 
-  /* The camera starts slowly, so the change from picture to 3D goes unnoticed. */
-  #gl {
-    opacity: 0;
-    transition: opacity 0.5s;
-  }
+/* The camera starts slowly, so the change from picture to 3D goes unnoticed. */
+#gl {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
 
-  .hero.live #gl {
-    opacity: 1;
-  }
+.hero.live #gl {
+  opacity: 1;
 }
 
 .hero::after {

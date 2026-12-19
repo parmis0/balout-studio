@@ -124,10 +124,17 @@
     <main>
       <!-- ===== HERO (real-time 3D kitchen) ===== -->
       <section class="hero" id="hero" aria-label="آشپزخانه سه‌بعدی تعاملی">
-        <!-- Phones: the first frame of the 3D kitchen as a picture, until the real one takes over.
-             Larger screens wait for the real one and get the icon, which they load anyway. -->
+        <!-- The first frame of the 3D kitchen as a picture, until the real one takes over. -->
         <picture class="hero-picture">
-          <source media="(min-width: 801px) and (min-height: 501px)" srcset="/favicon.svg" />
+          <source
+            media="(min-width: 801px) and (min-height: 501px) and (min-aspect-ratio: 1)"
+            srcset="/assets/img/hero-first-large.avif"
+            type="image/avif"
+          />
+          <source
+            media="(min-width: 801px) and (min-height: 501px) and (min-aspect-ratio: 1)"
+            srcset="/assets/img/hero-first-large.webp"
+          />
           <source
             media="(min-aspect-ratio: 1)"
             srcset="/assets/img/hero-first-wide.avif"
