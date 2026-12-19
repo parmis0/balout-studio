@@ -219,6 +219,14 @@ thread blocked for 11.3 s → 0.3 s), desktop 59 → 97. The score varies by a f
 [Vite](https://vite.dev) · [Vazirmatn](https://github.com/rastikerdar/vazirmatn) · Blender ·
 [Fastify](https://fastify.dev) · [PostgreSQL](https://www.postgresql.org) · [Drizzle](https://orm.drizzle.team) · [Zod](https://zod.dev)
 
+## About the kitchen model
+
+I modelled the kitchen in Blender, using a photo of a real kitchen as the reference. The design of that kitchen
+is not mine, and I could not find out whose it is. The photo is not part of this repository. If it is your
+work, please open an issue and I will credit you or remove the model.
+
+The model is here as a portfolio piece; it is not a project of a real cabinet maker.
+
 ## Not done yet
 
 Hosting.
