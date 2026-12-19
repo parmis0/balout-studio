@@ -50,7 +50,9 @@ The site opens on http://localhost:5173 and passes `/api` on to the server on po
 ### In production
 
 The `Dockerfile` builds an image that serves the site and the API on port 3000, for any host that runs
-containers. [docs/deploy.fa.md](docs/deploy.fa.md) explains it step by step, in Persian. GitHub Actions
+containers. [docs/deploy.fa.md](docs/deploy.fa.md) explains it step by step, in Persian. For a free demo,
+`render.yaml` describes the site for [Render](https://render.com), with the database on
+[Neon](https://neon.com): see [docs/render.fa.md](docs/render.fa.md). GitHub Actions
 starts the same image with a real PostgreSQL on every push (`.github/workflows/ci.yml`).
 
 Without Docker: `npm run build`, then `npm start`. Both ways need these variables (see `.env.example`):

@@ -69,10 +69,14 @@ export function createBot({
 
   let announcing = null;
   let announceAfter = 0;
+  // Whether a request may be waiting. Without it every poll would ask the database, and one that
+  // sleeps when idle, as free ones do, would never sleep.
+  let hasNews = true;
 
   async function announceLeads() {
     const since = new Date(Date.now() - ANNOUNCE_WINDOW);
-    for (const lead of await repository.findLeadsToAnnounce(since, ANNOUNCE_BATCH)) {
+    const waiting = await repository.findLeadsToAnnounce(since, ANNOUNCE_BATCH);
+    for (const lead of waiting) {
       const sent = await api.call('sendMessage', { chat_id: ownerId, text: owner.newLead(lead) });
       await repository.markAnnounced(lead.id);
       await repository.saveOwnerMessage({
@@ -82,6 +86,7 @@ export function createBot({
         leadId: lead.id,
       });
     }
+    if (waiting.length === ANNOUNCE_BATCH) hasNews = true;
   }
 
   /**
@@ -89,11 +94,14 @@ export function createBot({
    * so a request that arrives while the messenger is down is announced later.
    */
   async function notifyOwner() {
+    hasNews = true;
     if (!ownerId || Date.now() < announceAfter) return;
     // One round at a time, or a request would be announced twice.
     while (announcing) await announcing;
+    hasNews = false;
     announcing = announceLeads()
       .catch((error) => {
+        hasNews = true;
         announceAfter = Date.now() + ANNOUNCE_PAUSE;
         const reason = (error.cause ?? error).message;
         log.error({ reason }, 'Could not tell the owner about a request. Did they start the bot?');
@@ -134,7 +142,7 @@ export function createBot({
           await handleUpdate(update);
           offset = update.update_id + 1;
         }
-        await notifyOwner();
+        if (hasNews) await notifyOwner();
       } catch (error) {
         if (stopping.signal.aborted) break;
         online = false;

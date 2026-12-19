@@ -284,6 +284,27 @@ describe('new requests', () => {
     assert.equal((await findLead(lead.id)).ownerNotifiedAt, null);
   });
 
+  test('are looked up only when there may be one, so the database can sleep', async (t) => {
+    let lookups = 0;
+    const db = new Proxy(database.db, {
+      get(target, key) {
+        if (key === 'select') lookups++;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const idle = newBot({ db });
+    t.after(() => idle.stop());
+    idle.start();
+    await until(() => lookups === 1);
+    const polls = () => messenger.calls.filter(({ method }) => method === 'getUpdates').length;
+    for (let i = 0; i < 2; i++) {
+      const before = polls();
+      messenger.push({ edited_message: {} });
+      await until(() => polls() > before);
+    }
+    assert.equal(lookups, 1);
+  });
+
   test('the form gets a link to the bot and the owner a message', async () => {
     const app = await buildApp({ db: database.db, bot, logLevel: 'silent' });
     bot.start();
