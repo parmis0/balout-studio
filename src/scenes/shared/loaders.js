@@ -2,7 +2,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 async function runWithDraco(load, draco, workers) {
-  draco.setWorkerLimit(workers);
+  draco.setWorkerLimit(workers).preload(); // the decoder comes along with the model, not after it
   try {
     return await load(new GLTFLoader().setDRACOLoader(draco));
   } finally {

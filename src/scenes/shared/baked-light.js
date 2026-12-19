@@ -92,7 +92,8 @@ function createCanvas(width, height) {
 }
 
 /**
- * Loads the kitchen panorama, which is packed like the lightmaps, as a float texture for PMREM.
+ * Loads the kitchen panorama, which is packed like the lightmaps, as an HDR texture for PMREM.
+ * Half floats: many phones cannot smooth full ones, and every reflection would be black there.
  * `mapColor` may change the colour of every pixel: ([r, g, b]) => [r, g, b].
  */
 export async function loadPanorama(path, mapColor = (color) => color) {
@@ -102,14 +103,16 @@ export async function loadPanorama(path, mapColor = (color) => color) {
   ctx.drawImage(image, 0, 0);
   const { data } = ctx.getImageData(0, 0, width, height);
 
-  const pixels = new Float32Array(data.length);
+  const { toHalfFloat } = THREE.DataUtils;
+  const opaque = toHalfFloat(1);
+  const pixels = new Uint16Array(data.length);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const from = (y * width + x) * 4;
       const to = ((height - 1 - y) * width + x) * 4; // WebGL wants the bottom row first
       const color = [UNPACKED[data[from]], UNPACKED[data[from + 1]], UNPACKED[data[from + 2]]];
-      pixels.set(mapColor(color), to);
-      pixels[to + 3] = 1;
+      pixels.set(mapColor(color).map(toHalfFloat), to);
+      pixels[to + 3] = opaque;
     }
   }
 
@@ -118,7 +121,7 @@ export async function loadPanorama(path, mapColor = (color) => color) {
     width,
     height,
     THREE.RGBAFormat,
-    THREE.FloatType,
+    THREE.HalfFloatType,
     THREE.EquirectangularReflectionMapping,
   );
   texture.colorSpace = THREE.LinearSRGBColorSpace;

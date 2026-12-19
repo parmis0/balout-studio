@@ -35,11 +35,15 @@ const SECTION_LAYOUTS = $$('main > section:not(.hero)').map((section) => () => {
   section.getBoundingClientRect();
 });
 
-/** In page order; the effects at the end need the finished markup. */
+/**
+ * In page order; the effects at the end need the finished markup. The 3D kitchen is the longest
+ * download, so it starts first; the hero shows a picture of it until then.
+ */
 const STEPS = [
   initLoader,
-  ...SECTION_LAYOUTS,
   initHero,
+  startKitchen,
+  ...SECTION_LAYOUTS,
   initHeader,
   initSpaces,
   initCompare,
@@ -65,10 +69,6 @@ async function start() {
   // ScrollTrigger measures the page on load; after that only late changes need another look.
   if (document.readyState === 'complete') ScrollTrigger.refresh();
   if (document.fonts.status !== 'loaded') document.fonts.ready.then(() => ScrollTrigger.refresh());
-
-  // The hero opens on a picture of the kitchen; its 3D version waits until the page itself is there.
-  if (document.readyState === 'complete') startKitchen();
-  else addEventListener('load', startKitchen);
 
   initCabinet();
   initDoor();

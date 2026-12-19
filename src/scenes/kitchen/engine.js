@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { gsap } from 'gsap';
 import { KITCHEN_PARTS, OPEN_ALL_DOORS } from '../../data/kitchen-parts.js';
-import { loadBakedLight, loadKitchenModel, loadSceneData } from './assets.js';
+import { loadBakedLight, loadKitchenModel, loadSceneData, completeLightmaps } from './assets.js';
 import { CameraRig, getPanelOffset } from './camera-rig.js';
 import { Doors } from './doors.js';
 import { MarkerTracker } from './marker-tracker.js';
@@ -13,6 +13,13 @@ const EXPOSURE = 1.9; // matched by eye to the Cycles render of the hero
 const ENVIRONMENT_INTENSITY = 0.8;
 const TOUR_STOP = 6.5; // seconds per part
 const AT_REST = 0.0005; // smallest lean of the camera that is worth a new picture
+
+/** Promise.withResolvers() for browsers that do not have it yet. */
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => (resolve = done));
+  return { promise, resolve };
+}
 
 /**
  * The 3D kitchen, see shared/engines.js.
@@ -215,11 +222,15 @@ export function createKitchen({ canvas, view, files, emit }) {
     wasMoving = isMoving;
     needsFrame = false;
 
+    const pixelRatio = isLast ? view.stillPixelRatio : view.pixelRatio;
+    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
     renderer.render(scene, rig.camera);
     emit('markers', markers.locate(rig.camera, solids, { ...view, force: isLast }));
   }
 
   /* ---------- start ---------- */
+
+  const { promise: lightModel, resolve: receiveLightModel } = deferred();
 
   function getAnchors(items) {
     const targets = Object.fromEntries(
@@ -248,7 +259,7 @@ export function createKitchen({ canvas, view, files, emit }) {
 
   async function start() {
     const lightJob = loadBakedLight(files.assets, view.isSmall);
-    const modelJob = loadKitchenModel(files);
+    const modelJob = loadKitchenModel(lightModel, files.full);
 
     const sceneData = await loadSceneData(files.assets);
     ({ cameras } = sceneData);
@@ -274,11 +285,17 @@ export function createKitchen({ canvas, view, files, emit }) {
     await rig.flyTo(homeShot, { duration: 4.2, ease: 'power3.inOut' });
     mode = 'overview';
     emit('kitchen:intro-done');
+
+    await completeLightmaps(files.assets, lightmaps, view.isSmall, (texture) => {
+      renderer.initTexture(texture);
+      needsFrame = true;
+    });
   }
 
   /* ---------- messages from the page ---------- */
 
   const receivers = {
+    model: receiveLightModel,
     resize(newView) {
       Object.assign(view, newView);
       if (rig && doors) resize();

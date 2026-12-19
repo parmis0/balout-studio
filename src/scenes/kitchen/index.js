@@ -25,6 +25,7 @@ const getView = () => ({
   isFlat: innerHeight <= 500,
   reducedMotion: prefersReducedMotion,
   pixelRatio: Math.min(devicePixelRatio, isSmallScreen() ? 1.5 : 2),
+  stillPixelRatio: Math.min(devicePixelRatio, 2), // a picture that stays may take longer to draw
 });
 
 /* ---------- input ---------- */
@@ -91,10 +92,23 @@ function receive(name, detail) {
   else emit(name, detail);
 }
 
+/** The page downloads the model itself, so that does not wait for the engine to arrive. */
+async function download(url) {
+  try {
+    const response = await fetch(url, { priority: 'low' });
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return await response.arrayBuffer();
+  } catch (error) {
+    console.warn('Light kitchen model unavailable.', error);
+    return null; // the engine then loads the full one
+  }
+}
+
 /** Downloads the 3D kitchen and brings it to life on the hero's canvas. */
 export function startKitchen() {
   markers = new Markers($('#markers'), (index) => send('select', index));
   const { light, full } = isSmallScreen() ? MODELS.kitchen.mobile : MODELS.kitchen.desktop;
-  send = runScene('kitchen', { canvas, getView, models: { light, full }, receive });
+  send = runScene('kitchen', { canvas, getView, models: { full }, receive });
+  download(light).then((model) => send('model', model));
   initInput();
 }

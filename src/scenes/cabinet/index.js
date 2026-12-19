@@ -54,7 +54,7 @@ export function initCabinet() {
     },
   };
 
-  whenNear($('#anatomy'), '200% 0px', () => {
+  whenNear($('#anatomy'), '100% 0px', () => {
     const send = runScene('cabinet', {
       canvas,
       getView,

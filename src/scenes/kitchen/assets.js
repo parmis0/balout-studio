@@ -2,16 +2,8 @@ import * as THREE from 'three';
 import { loadBitmap, loadPanorama } from '../shared/baked-light.js';
 import { withGltfLoader } from '../shared/loaders.js';
 
-const LIGHTMAPS = [
-  'room',
-  'floor',
-  'furniture',
-  'lower',
-  'tall',
-  'upper',
-  'movers_closed',
-  'movers',
-];
+/** `movers` lights the open doors and drawers, so it can come after the start. */
+const LIGHTMAPS = ['room', 'floor', 'furniture', 'lower', 'tall', 'upper', 'movers_closed'];
 
 const loadJson = async (url) => (await fetch(url)).json();
 
@@ -26,12 +18,6 @@ export async function loadSceneData(assets) {
 
 /* ---------- model ---------- */
 
-async function download(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return response.arrayBuffer();
-}
-
 /** The light model is a gzipped GLB, carried in the binary chunk of a tiny GLB. */
 async function unpackGlb(packed) {
   const jsonLength = new DataView(packed).getUint32(12, true);
@@ -42,14 +28,17 @@ async function unpackGlb(packed) {
   return new Response(stream).arrayBuffer();
 }
 
-/** `model`: { light, full } of config/models.js. */
-export async function loadKitchenModel(model) {
+/**
+ * @param {Promise<ArrayBuffer | null>} light the light model, downloaded by the page
+ * @param {string} full address of the fallback
+ */
+export async function loadKitchenModel(light, full) {
   try {
-    const glb = await unpackGlb(await download(model.light));
-    return await withGltfLoader((loader) => loader.parseAsync(glb.slice(0), ''));
+    const unpacked = light.then(unpackGlb);
+    return await withGltfLoader(async (loader) => loader.parseAsync((await unpacked).slice(0), ''));
   } catch (error) {
     console.warn('Light kitchen model unavailable, loading the full one.', error);
-    return withGltfLoader((loader) => loader.loadAsync(model.full));
+    return withGltfLoader((loader) => loader.loadAsync(full));
   }
 }
 
@@ -65,14 +54,36 @@ async function loadLightmap(path) {
   return texture;
 }
 
-/** A missing picture is not fatal: its surfaces just stay unlit by the bake. */
+/**
+ * Every screen starts with the small lightmaps, see completeLightmaps().
+ * A missing picture is not fatal: its surfaces just stay unlit by the bake.
+ */
 export async function loadBakedLight(assets, isSmall) {
   const folder = `${assets}3d/lm/`;
-  const suffix = isSmall ? '-m' : '';
   const [panorama, ...textures] = await Promise.all([
-    loadPanorama(`${folder}env${suffix}`).catch(() => null),
-    ...LIGHTMAPS.map((name) => loadLightmap(`${folder}lm_${name}${suffix}`).catch(() => null)),
+    loadPanorama(`${folder}env${isSmall ? '-m' : ''}`).catch(() => null),
+    ...LIGHTMAPS.map((name) => loadLightmap(`${folder}lm_${name}-m`).catch(() => null)),
   ]);
   const lightmaps = Object.fromEntries(LIGHTMAPS.map((name, i) => [name, textures[i]]));
+  lightmaps.movers = lightmaps.movers_closed?.clone() ?? null;
   return { panorama, lightmaps };
+}
+
+/** Adds the light of the open doors; larger screens also swap in the full lightmaps, one by one. */
+export async function completeLightmaps(assets, lightmaps, isSmall, onChange) {
+  const suffix = isSmall ? '-m' : '';
+  const names = isSmall ? ['movers'] : ['movers', ...LIGHTMAPS];
+  for (const name of names) {
+    const texture = lightmaps[name];
+    if (!texture) continue;
+    try {
+      const image = await loadBitmap(`${assets}3d/lm/lm_${name}${suffix}`);
+      texture.dispose(); // the graphics card keeps a fixed size per texture
+      texture.source = new THREE.TextureSource(image); // a clone shares its source
+      texture.needsUpdate = true;
+      onChange(texture);
+    } catch (error) {
+      console.warn('The small lightmap stays.', error);
+    }
+  }
 }
