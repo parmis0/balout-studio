@@ -199,8 +199,8 @@ textures, so the first seconds do not stutter.
 - The 3D scenes never block the page, and draw only while something moves.
 - The page opens on a picture of the kitchen (`public/assets/img/hero-first*`); the 3D version takes over
   when it is ready. After a change to the model, the light or the first camera, take these pictures again.
-- The 3D kitchen starts with the small lightmaps. The light of the open doors, and on computers the full
-  lightmaps, follow once it is on screen. Phones move at a lower resolution than they rest at.
+- The 3D kitchen starts with tiny lightmaps and without what closed doors hide (`Kitchen_Inside.gz.glb`).
+  Both are completed once it is on screen. Phones move at a lower resolution than they rest at.
 - `src/main.js` starts the page in small steps, and lays it out section by section.
 - The two font files are requested first, so text is laid out once.
 

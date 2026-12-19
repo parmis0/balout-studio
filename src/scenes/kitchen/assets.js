@@ -28,18 +28,41 @@ async function unpackGlb(packed) {
   return new Response(stream).arrayBuffer();
 }
 
+/** @param {Promise<ArrayBuffer>} packed */
+const parsePacked = (packed) => {
+  const unpacked = packed.then(unpackGlb);
+  return withGltfLoader(async (loader) => loader.parseAsync((await unpacked).slice(0), ''));
+};
+
 /**
  * @param {Promise<ArrayBuffer | null>} light the light model, downloaded by the page
  * @param {string} full address of the fallback
  */
 export async function loadKitchenModel(light, full) {
   try {
-    const unpacked = light.then(unpackGlb);
-    return await withGltfLoader(async (loader) => loader.parseAsync((await unpacked).slice(0), ''));
+    return await parsePacked(light);
   } catch (error) {
     console.warn('Light kitchen model unavailable, loading the full one.', error);
     return withGltfLoader((loader) => loader.loadAsync(full));
   }
+}
+
+/**
+ * Puts what closed doors hide into the kitchen. Its meshes carry the names of their places, which the
+ * kitchen already has, empty. They stay invisible until the returned function is called.
+ *
+ * @param {Promise<ArrayBuffer | null>} inside
+ */
+export async function addInside(inside, kitchen) {
+  const { scene } = await parsePacked(inside);
+  const places = new Map();
+  kitchen.traverse((node) => places.set(node.name, node));
+  const added = scene.children.filter(({ name }) => places.has(name) && !places.get(name).isMesh);
+  added.forEach((node) => {
+    node.visible = false;
+    places.get(node.name).add(node);
+  });
+  return { added, show: () => added.forEach((node) => (node.visible = true)) };
 }
 
 /* ---------- baked light ---------- */
@@ -55,25 +78,24 @@ async function loadLightmap(path) {
 }
 
 /**
- * Every screen starts with the small lightmaps, see completeLightmaps().
+ * Every screen starts with tiny lightmaps, see completeLightmaps().
  * A missing picture is not fatal: its surfaces just stay unlit by the bake.
  */
 export async function loadBakedLight(assets, isSmall) {
   const folder = `${assets}3d/lm/`;
   const [panorama, ...textures] = await Promise.all([
     loadPanorama(`${folder}env${isSmall ? '-m' : ''}`).catch(() => null),
-    ...LIGHTMAPS.map((name) => loadLightmap(`${folder}lm_${name}-m`).catch(() => null)),
+    ...LIGHTMAPS.map((name) => loadLightmap(`${folder}lm_${name}-s`).catch(() => null)),
   ]);
   const lightmaps = Object.fromEntries(LIGHTMAPS.map((name, i) => [name, textures[i]]));
   lightmaps.movers = lightmaps.movers_closed?.clone() ?? null;
   return { panorama, lightmaps };
 }
 
-/** Adds the light of the open doors; larger screens also swap in the full lightmaps, one by one. */
+/** Swaps the tiny lightmaps for sharp ones, one by one, and adds the light of the open doors. */
 export async function completeLightmaps(assets, lightmaps, isSmall, onChange) {
   const suffix = isSmall ? '-m' : '';
-  const names = isSmall ? ['movers'] : ['movers', ...LIGHTMAPS];
-  for (const name of names) {
+  for (const name of ['movers', ...LIGHTMAPS]) {
     const texture = lightmaps[name];
     if (!texture) continue;
     try {
@@ -83,7 +105,7 @@ export async function completeLightmaps(assets, lightmaps, isSmall, onChange) {
       texture.needsUpdate = true;
       onChange(texture);
     } catch (error) {
-      console.warn('The small lightmap stays.', error);
+      console.warn('The tiny lightmap stays.', error);
     }
   }
 }

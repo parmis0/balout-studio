@@ -99,8 +99,8 @@ async function download(url) {
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
     return await response.arrayBuffer();
   } catch (error) {
-    console.warn('Light kitchen model unavailable.', error);
-    return null; // the engine then loads the full one
+    console.warn('Kitchen model unavailable.', error);
+    return null; // the engine then loads the full one, or leaves the cabinets empty
   }
 }
 
@@ -110,5 +110,6 @@ export function startKitchen() {
   const { light, full } = isSmallScreen() ? MODELS.kitchen.mobile : MODELS.kitchen.desktop;
   send = runScene('kitchen', { canvas, getView, models: { full }, receive });
   download(light).then((model) => send('model', model));
+  on('kitchen:ready', async () => send('inside', await download(MODELS.kitchen.inside)));
   initInput();
 }

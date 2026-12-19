@@ -50,16 +50,16 @@ function findMover(mesh, moverNames) {
 }
 
 /**
- * Gives every mesh of the kitchen its final material.
- * Returns the blend uniforms per moving part, the invisible click boxes and the solid meshes.
+ * Gives the meshes of the kitchen their final materials, part by part: call `prepare(root)` for each.
+ * Collects the blend uniforms per moving part, the invisible click boxes and the solid meshes.
  */
-export function prepareKitchen(root, { lightmaps, moverNames }) {
+export function createKitchenMaterials({ lightmaps, moverNames }) {
+  const sources = new Map(); // a later part names the materials it shares with an earlier one
   const glass = new Map();
   const baked = new Map();
   const blendByMover = new Map(); // moving part -> { value } between its closed and open bake
   const hitboxes = [];
   const solids = [];
-  const lights = [];
   let mugGlaze = null;
 
   const bake = (material, atlas, mover) =>
@@ -72,10 +72,10 @@ export function prepareKitchen(root, { lightmaps, moverNames }) {
       }),
     );
 
-  root.traverse((node) => {
-    if (node.isLight) lights.push(node);
-    if (!node.isMesh) return;
-    const { material } = node;
+  function prepareMesh(node) {
+    const { name } = node.material;
+    const material = cached(sources, name, () => node.material);
+    node.material = material;
 
     if (material.name === 'M_Hitbox_Invisible') {
       material.visible = false;
@@ -100,9 +100,16 @@ export function prepareKitchen(root, { lightmaps, moverNames }) {
 
     const isSeeThrough = node.material.transparent || node.material.transmission > 0;
     if (!isSeeThrough && !/Glass|Light|LED|Pendant/i.test(node.name)) solids.push(node);
-  });
+  }
 
-  // All light comes from the bake.
-  lights.forEach((light) => light.removeFromParent());
-  return { blendByMover, hitboxes, solids };
+  function prepare(root) {
+    const lights = [];
+    root.traverse((node) => {
+      if (node.isLight) lights.push(node);
+      if (node.isMesh) prepareMesh(node);
+    });
+    lights.forEach((light) => light.removeFromParent()); // all light comes from the bake
+  }
+
+  return { prepare, blendByMover, hitboxes, solids };
 }

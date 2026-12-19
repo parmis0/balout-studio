@@ -2,16 +2,23 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { gsap } from 'gsap';
 import { KITCHEN_PARTS, OPEN_ALL_DOORS } from '../../data/kitchen-parts.js';
-import { loadBakedLight, loadKitchenModel, loadSceneData, completeLightmaps } from './assets.js';
+import {
+  addInside,
+  completeLightmaps,
+  loadBakedLight,
+  loadKitchenModel,
+  loadSceneData,
+} from './assets.js';
 import { CameraRig, getPanelOffset } from './camera-rig.js';
 import { Doors } from './doors.js';
 import { MarkerTracker } from './marker-tracker.js';
-import { prepareKitchen } from './materials.js';
+import { createKitchenMaterials } from './materials.js';
 import { warmUp } from './warm-up.js';
 
 const EXPOSURE = 1.9; // matched by eye to the Cycles render of the hero
 const ENVIRONMENT_INTENSITY = 0.8;
 const TOUR_STOP = 6.5; // seconds per part
+const INSIDE_PATIENCE = 4; // seconds a door waits for what is behind it
 const AT_REST = 0.0005; // smallest lean of the camera that is worth a new picture
 
 /** Promise.withResolvers() for browsers that do not have it yet. */
@@ -82,6 +89,12 @@ export function createKitchen({ canvas, view, files, emit }) {
 
   /* ---------- navigation ---------- */
 
+  const { promise: insideDone, resolve: finishInside } = deferred();
+
+  /** An open door should not show an empty cabinet, but it does not wait forever either. */
+  const insideOrPatience = () =>
+    Promise.race([insideDone, new Promise((done) => gsap.delayedCall(INSIDE_PATIENCE, done))]);
+
   const isBusy = () => mode === 'loading' || mode === 'intro';
 
   function setAllOpen(open) {
@@ -100,6 +113,8 @@ export function createKitchen({ canvas, view, files, emit }) {
     doors.closeAll({ except: part.objects });
 
     await rig.flyTo(getShot(part.camera), { offset: getPanelOffset(view) });
+    if (visit !== visitId) return;
+    await insideOrPatience();
     if (visit !== visitId) return;
     doors.open(part.objects, { stagger: 0.35 });
     if (isTouring) tourTimer = gsap.delayedCall(TOUR_STOP, continueTour);
@@ -152,13 +167,17 @@ export function createKitchen({ canvas, view, files, emit }) {
     focusPart(0);
   }
 
-  function toggleAll() {
+  async function toggleAll() {
     if (isBusy()) return;
     setTour(false);
     if (mode === 'focus') showOverview();
     setAllOpen(!allOpen);
+    if (!allOpen) {
+      doors.closeAll();
+      return;
+    }
+    await insideOrPatience();
     if (allOpen) doors.open(OPEN_ALL_DOORS, { delay: 0.6, stagger: 0.12 });
-    else doors.closeAll();
   }
 
   /* ---------- pointer ---------- */
@@ -231,6 +250,7 @@ export function createKitchen({ canvas, view, files, emit }) {
   /* ---------- start ---------- */
 
   const { promise: lightModel, resolve: receiveLightModel } = deferred();
+  const { promise: insideModel, resolve: receiveInsideModel } = deferred();
 
   function getAnchors(items) {
     const targets = Object.fromEntries(
@@ -270,7 +290,8 @@ export function createKitchen({ canvas, view, files, emit }) {
     const [{ panorama, lightmaps }, gltf] = await Promise.all([lightJob, modelJob]);
     setEnvironment(panorama);
     const moverNames = new Set(sceneData.items.map(({ object }) => object));
-    const kitchen = prepareKitchen(gltf.scene, { lightmaps, moverNames });
+    const kitchen = createKitchenMaterials({ lightmaps, moverNames });
+    kitchen.prepare(gltf.scene);
     ({ hitboxes, solids } = kitchen);
     doors = new Doors(gltf, sceneData.items, kitchen.blendByMover, view);
     scene.add(gltf.scene);
@@ -286,6 +307,17 @@ export function createKitchen({ canvas, view, files, emit }) {
     mode = 'overview';
     emit('kitchen:intro-done');
 
+    try {
+      const inside = await addInside(insideModel, gltf.scene);
+      inside.added.forEach(kitchen.prepare);
+      await warmUp(renderer, scene, rig.camera);
+      inside.show();
+      needsFrame = true;
+    } catch (error) {
+      console.warn('The cabinets stay empty.', error);
+    }
+    finishInside();
+
     await completeLightmaps(files.assets, lightmaps, view.isSmall, (texture) => {
       renderer.initTexture(texture);
       needsFrame = true;
@@ -296,6 +328,7 @@ export function createKitchen({ canvas, view, files, emit }) {
 
   const receivers = {
     model: receiveLightModel,
+    inside: receiveInsideModel,
     resize(newView) {
       Object.assign(view, newView);
       if (rig && doors) resize();
