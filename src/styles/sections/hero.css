@@ -1,0 +1,610 @@
+/* Hero: 3D kitchen, headline, markers and the guide box */
+
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 520px;
+  overflow: hidden;
+  background: #0b0907;
+}
+
+.mk {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -24px 0 0 -24px;
+  pointer-events: auto;
+  will-change: translate;
+  scale: 0;
+}
+
+/* `translate` is set by the 3D scene, so the entrance must not touch it. */
+.markers.shown .mk {
+  scale: 1;
+  transition: scale 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 60ms);
+}
+
+.mk b {
+  position: relative;
+  z-index: 2;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  transition:
+    transform 0.45s var(--ease),
+    background 0.3s;
+  width: 34px;
+  height: 34px;
+  color: var(--gold-strong);
+  background: rgba(18, 14, 11, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid var(--gold);
+  box-shadow:
+    0 0 0 5px rgba(212, 169, 92, 0.16),
+    0 6px 22px rgba(0, 0, 0, 0.55),
+    inset 0 0 12px rgba(212, 169, 92, 0.18);
+}
+
+.mk .ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-strong);
+  animation: pulse 2.4s var(--ease) infinite;
+  pointer-events: none;
+}
+
+.mk .ring.r2 {
+  animation-delay: 1.2s;
+}
+
+.mk .tip {
+  position: absolute;
+  inset-inline-start: 42px;
+  top: 50%;
+  transform: translate(8px, -50%);
+  white-space: nowrap;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(18, 14, 11, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(212, 169, 92, 0.45);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.35s,
+    transform 0.45s var(--ease);
+}
+
+.mk:hover .tip,
+.mk:focus-visible .tip,
+.mk.peek .tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+.mk.flip .tip {
+  inset-inline-start: auto;
+  inset-inline-end: 42px;
+  transform: translate(-8px, -50%);
+}
+
+.mk.flip:hover .tip,
+.mk.flip:focus-visible .tip,
+.mk.flip.peek .tip {
+  transform: translate(0, -50%);
+}
+
+.mk.seen b {
+  background: rgba(239, 229, 214, 0.92);
+  color: var(--on-gold);
+  border-color: #efe5d6;
+}
+
+.mk.seen b::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  inset: -6px;
+}
+
+.mk.seen .ring {
+  animation-duration: 4s;
+  opacity: 0.4;
+}
+
+.hui {
+  position: absolute;
+  z-index: 5;
+}
+
+.hero-copy {
+  inset-inline-end: clamp(16px, 5vw, 72px);
+  isolation: isolate;
+  width: max-content;
+  bottom: clamp(28px, 4.5vh, 52px);
+}
+
+.kicker {
+  font-size: 14px;
+  color: var(--gold);
+  margin: 0 0 0.8em;
+  font-weight: 500;
+}
+
+.hero .lead {
+  font-size: clamp(15px, 1.15vw, 17px);
+  color: #ddd2c4;
+  max-width: 420px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.discover {
+  inset-inline-start: clamp(16px, 4vw, 48px);
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(18, 14, 11, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  width: 250px;
+  top: 104px;
+}
+
+.disc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.disc-bar {
+  height: 2px;
+  margin-top: 10px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.disc-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--gold);
+  transition: width 0.8s var(--ease);
+}
+
+.tap {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 0 rgba(212, 169, 92, 0.7);
+  animation: tap 1.8s infinite;
+  flex: none;
+}
+
+.ticks {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 0;
+  margin: 18px 0 0;
+  font-size: 14px;
+  color: #ddd2c4;
+}
+
+.ticks li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ticks li::before {
+  content: '';
+  width: 14px;
+  height: 8px;
+  border: solid var(--gold);
+  border-width: 0 0 1.6px 1.6px;
+  transform: rotate(-45deg) translateY(-2px);
+}
+
+.disc-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.mini {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition:
+    border-color 0.3s,
+    color 0.3s;
+}
+
+.mini:hover,
+.mini[aria-pressed='true'],
+.mini.on {
+  border-color: var(--gold);
+  color: var(--gold-strong);
+}
+
+.mini .play {
+  border-block-width: 4px;
+  border-inline-end-width: 7px;
+}
+
+.mini.on .play {
+  width: 7px;
+  height: 9px;
+  border-inline-width: 2px;
+}
+
+#gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: pan-y;
+}
+
+.hero-picture {
+  display: none;
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .hero-picture {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+
+  .hero-picture img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The camera starts slowly, so the change from picture to 3D goes unnoticed. */
+  #gl {
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .hero.live #gl {
+    opacity: 1;
+  }
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(to top, rgba(10, 8, 6, 0.78) 0, rgba(10, 8, 6, 0.2) 26%, transparent 45%),
+    linear-gradient(to bottom, rgba(10, 8, 6, 0.5), transparent 16%);
+}
+
+.markers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.mk.off,
+.mk.behind {
+  visibility: hidden;
+}
+
+.mk.active {
+  visibility: visible;
+}
+
+.mk.active b {
+  transform: scale(1.15);
+  background: #fff3dc;
+  color: var(--on-gold);
+}
+
+.mk.active .ring {
+  border-color: #fff;
+}
+
+.mk b svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.mk:hover b,
+.mk:focus-visible b,
+.mk.peek b {
+  background: var(--gold);
+  color: var(--on-gold);
+  transform: scale(1.14);
+}
+
+.hero-copy::before {
+  content: '';
+  position: absolute;
+  inset: -70px -90px -50px -70px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 45% 55%,
+    rgba(12, 9, 7, 0.78) 0,
+    rgba(12, 9, 7, 0.45) 45%,
+    transparent 72%
+  );
+}
+
+.hero h1 {
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  font-size: clamp(34px, 2.75vw, 56px);
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.hero h1 .motion-line-mask {
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.measure {
+  width: max-content;
+  max-width: 100%;
+  margin-bottom: 20px;
+}
+
+.dim {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--gold-strong);
+}
+
+.dim i {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  background: var(--gold);
+}
+
+.dim i::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: -6px;
+  width: 1px;
+  height: 13px;
+  background: var(--gold);
+}
+
+.dim i:last-child::before {
+  inset-inline: auto 0;
+}
+
+.dim b {
+  display: inline-block;
+  min-width: 1.9em;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero .kicker {
+  color: var(--gold-strong);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk .ring,
+  .tap {
+    animation: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .hero-copy {
+    inset-inline: 16px;
+    width: auto;
+    bottom: 24px;
+  }
+
+  .hero .lead,
+  .mk .tip,
+  .disc-actions {
+    display: none;
+  }
+
+  .kicker {
+    margin-bottom: 0.4em;
+    color: var(--gold-strong);
+    text-shadow:
+      0 0 3px rgba(18, 14, 11, 0.9),
+      0 1px 14px rgba(18, 14, 11, 0.9);
+  }
+
+  .discover {
+    inset-inline-start: 16px;
+    inset-inline-end: 16px;
+    width: auto;
+  }
+
+  .ticks {
+    font-size: 12.5px;
+    margin-top: 12px;
+  }
+
+  .measure {
+    width: auto;
+    margin-bottom: 0;
+  }
+
+  .hero h1 {
+    font-size: clamp(25px, 8.1vw, 44px);
+  }
+
+  .hero-actions {
+    gap: 8px;
+  }
+
+  .hero-actions .btn {
+    flex: 1 1 auto;
+    padding-inline: 0.7em;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  .hero.focus .markers {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hero.focus .discover {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden !important;
+  }
+
+  .hero.focus .mk {
+    pointer-events: none;
+  }
+
+  .markers {
+    transition: opacity 0.4s;
+  }
+
+  .discover {
+    transition: opacity 0.4s;
+    top: 76px;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+  }
+
+  .discover .disc-bar,
+  .mk.peek .tip {
+    display: none;
+  }
+
+  .disc-row {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 800px) and (max-height: 640px) {
+  .hero-actions .btn:nth-child(2),
+  .hero .ticks {
+    display: none;
+  }
+
+  .hero-copy {
+    bottom: 20px;
+  }
+}
+
+@media (max-height: 500px) {
+  .hero {
+    min-height: 0;
+  }
+
+  .hero-actions {
+    margin-top: 10px;
+  }
+
+  .hero-actions .btn {
+    flex: none;
+    min-height: 42px;
+    padding-inline: 18px;
+    font-size: 14px;
+  }
+
+  .hero .kicker,
+  .hero .lead,
+  .hero .ticks,
+  .hero .dim,
+  .disc-actions,
+  .hero-actions .btn:nth-child(2) {
+    display: none;
+  }
+
+  .hero-copy {
+    bottom: 18px;
+    width: auto;
+    max-width: 340px;
+  }
+
+  .hero h1 {
+    font-size: 26px;
+    margin: 0;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes tap {
+  70% {
+    box-shadow: 0 0 0 10px rgba(212, 169, 92, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 169, 92, 0);
+  }
+}

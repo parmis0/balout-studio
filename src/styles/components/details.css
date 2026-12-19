@@ -1,0 +1,94 @@
+/* Rows that unfold: the questions, and the tables that compare levels and materials */
+
+.details details {
+  border-bottom: 1px solid var(--line);
+}
+
+.details details:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.details summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 20px 0;
+  font-size: 18px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.details summary::-webkit-details-marker {
+  display: none;
+}
+
+.details summary::after {
+  content: '+';
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.4s var(--ease);
+  color: #8a5a2b;
+}
+
+.details details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.details details p {
+  padding-bottom: 18px;
+  margin: 0;
+  color: var(--mute);
+}
+
+.unfold {
+  overflow: hidden;
+}
+
+.compare-table {
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+.compare-table .unfold > div {
+  overflow-x: auto;
+  padding-bottom: 20px;
+}
+
+.compare-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.compare-table :is(th, td) {
+  padding-block: 12px;
+  padding-inline: 0 20px;
+  text-align: start;
+  vertical-align: top;
+  white-space: nowrap;
+  border-top: 1px solid var(--line);
+}
+
+.compare-table thead th {
+  border-top: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mute);
+}
+
+.compare-table tbody th {
+  font-weight: 600;
+}
+
+/* The last column holds a sentence. */
+.compare-table td:last-child {
+  min-width: 260px;
+  white-space: normal;
+}
+
+/* The name stays in view while the table is moved sideways on a phone. */
+.compare-table tr > :first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--bg2);
+}

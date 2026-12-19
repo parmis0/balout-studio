@@ -1,0 +1,100 @@
+import { MODELS } from '../../config/models.js';
+import { $ } from '../../lib/dom.js';
+import { emit, on } from '../../lib/events.js';
+import { hasFinePointer, isSmallScreen, prefersReducedMotion } from '../../lib/media.js';
+import { runScene } from '../shared/run-scene.js';
+import { Markers } from './markers.js';
+
+/* The page's side of the 3D kitchen: it starts the engine and passes messages on. The rest of the page
+   hears about everything through the kitchen:* events. */
+
+const CLICK_TOLERANCE = 6; // px
+const HOVER_INTERVAL = 80; // ms
+const REQUESTS = ['go-next', 'go-previous', 'go-back', 'toggle-tour', 'toggle-all'];
+
+const hero = $('#hero');
+const canvas = $('#gl');
+let markers;
+let send; // passes a message to the engine
+let isFocused = false;
+
+const getView = () => ({
+  width: innerWidth,
+  height: hero.clientHeight,
+  isSmall: isSmallScreen(),
+  isFlat: innerHeight <= 500,
+  reducedMotion: prefersReducedMotion,
+  pixelRatio: Math.min(devicePixelRatio, isSmallScreen() ? 1.5 : 2),
+});
+
+/* ---------- input ---------- */
+
+/** Position on the canvas, 0 to 1 from the top left. */
+function getPoint({ clientX, clientY }) {
+  const box = canvas.getBoundingClientRect();
+  return { x: (clientX - box.left) / box.width, y: (clientY - box.top) / box.height };
+}
+
+function initInput() {
+  let pressed = null;
+  canvas.addEventListener('pointerdown', (event) => {
+    pressed = { x: event.clientX, y: event.clientY };
+  });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!pressed) return;
+    const moved = Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y);
+    if (moved <= CLICK_TOLERANCE) send('press', getPoint(event));
+  });
+
+  if (hasFinePointer) {
+    let lastHover = 0;
+    canvas.addEventListener('pointermove', (event) => {
+      const now = performance.now();
+      if (now - lastHover < HOVER_INTERVAL) return;
+      lastHover = now;
+      send('hover', getPoint(event));
+    });
+  }
+  hero.addEventListener('pointermove', (event) => {
+    send('look', {
+      x: event.clientX / innerWidth - 0.5,
+      y: event.clientY / hero.clientHeight - 0.5,
+    });
+  });
+
+  addEventListener('keydown', ({ key }) => {
+    if (!isFocused) return;
+    if (key === 'Escape') send('kitchen:go-back');
+    if (key === 'ArrowLeft') send('kitchen:go-next'); // right-to-left: left is forward
+    if (key === 'ArrowRight') send('kitchen:go-previous');
+  });
+
+  addEventListener('resize', () => send('resize', getView()));
+  new IntersectionObserver(([entry]) => send('visible', entry.isIntersecting)).observe(hero);
+
+  REQUESTS.forEach((request) => on(`kitchen:${request}`, () => send(`kitchen:${request}`)));
+  on('kitchen:focus', (index) => {
+    isFocused = true;
+    markers.setActive(index);
+  });
+  on('kitchen:overview', () => {
+    isFocused = false;
+    markers.setActive(-1);
+  });
+}
+
+/* ---------- start ---------- */
+
+function receive(name, detail) {
+  if (name === 'markers') markers.place(detail);
+  else if (name === 'hover') canvas.style.cursor = detail ? 'pointer' : '';
+  else emit(name, detail);
+}
+
+/** Downloads the 3D kitchen and brings it to life on the hero's canvas. */
+export function startKitchen() {
+  markers = new Markers($('#markers'), (index) => send('select', index));
+  const { light, full } = isSmallScreen() ? MODELS.kitchen.mobile : MODELS.kitchen.desktop;
+  send = runScene('kitchen', { canvas, getView, models: { light, full }, receive });
+  initInput();
+}

@@ -1,0 +1,18 @@
+/* Questions */
+
+#faq .sec-head {
+  position: sticky;
+  top: 110px;
+}
+
+@media (max-width: 860px) {
+  #faq .sec-head {
+    position: static;
+  }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  #faq h2 {
+    margin-bottom: 0.45em;
+  }
+}

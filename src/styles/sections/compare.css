@@ -1,0 +1,166 @@
+/* Design and result, with a draggable divider */
+
+.checks {
+  list-style: none;
+  padding: 0;
+  margin: 26px 0 0;
+}
+
+.checks li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.checks li::before {
+  content: '';
+  flex: none;
+  margin-top: 0.55em;
+  width: 14px;
+  height: 8px;
+  border: solid var(--gold);
+  border-width: 0 0 1.6px 1.6px;
+  transform: rotate(-45deg);
+}
+
+.ba {
+  position: relative;
+  aspect-ratio: 16/10;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: #0b0907;
+  --pos: 50%;
+  user-select: none;
+  color: #f2e9dd;
+  box-shadow: 0 40px 80px -40px rgba(60, 40, 20, 0.55);
+}
+
+.ba img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ba-plan {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 var(--pos) 0 0);
+  background: #16202b;
+}
+
+.ba-plan img {
+  filter: grayscale(1) invert(1) contrast(1.6) brightness(0.95);
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+
+.ba-plan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(140, 180, 220, 0.12) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(90deg, rgba(140, 180, 220, 0.12) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(rgba(140, 180, 220, 0.2) 1px, transparent 1px) 0 0/120px 120px,
+    linear-gradient(90deg, rgba(140, 180, 220, 0.2) 1px, transparent 1px) 0 0/120px 120px;
+  mix-blend-mode: screen;
+}
+
+.ba-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% - var(--pos));
+  width: 2px;
+  margin-left: -1px;
+  background: var(--gold-strong);
+  pointer-events: none;
+}
+
+.ba-line b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.ba-line b::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: solid #1a120b;
+  border-width: 0 0 2px 2px;
+  left: 10px;
+  transform: rotate(45deg);
+}
+
+.ba-line b::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: solid #1a120b;
+  border-width: 0 0 2px 2px;
+  right: 10px;
+  transform: rotate(-135deg);
+}
+
+.ba-tag {
+  position: absolute;
+  top: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: rgba(18, 14, 11, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+}
+
+.t-plan {
+  left: 14px;
+}
+
+.t-real {
+  right: 14px;
+}
+
+.ba input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+  margin: 0;
+  direction: ltr;
+}
+
+.ba:has(input:focus-visible) {
+  outline: 2px solid var(--gold-strong);
+  outline-offset: 3px;
+}
+
+.compare-band {
+  background:
+    radial-gradient(ellipse at 10% 30%, rgba(168, 104, 58, 0.08), transparent 55%), var(--bg);
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  #compare h2 {
+    margin-bottom: 0.45em;
+  }
+}

@@ -1,0 +1,152 @@
+/* Project photos. Desktop: pinned sideways scroll. Phones: swipe. */
+
+.shot {
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  flex: none;
+  width: clamp(280px, 34vw, 520px);
+  aspect-ratio: 4/3;
+  border: 0;
+  padding: 0;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--bg3);
+  cursor: zoom-in;
+}
+
+.work {
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.work-pin {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(24px, 4vh, 44px);
+  padding: 90px 0 50px;
+}
+
+.work-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.work-head h2 {
+  font-size: clamp(30px, 3.6vw, 48px);
+}
+
+.case {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.case div {
+  display: grid;
+}
+
+.case dt {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.case dd {
+  margin: 0;
+  font-size: 16px;
+}
+
+.track {
+  display: flex;
+  gap: clamp(12px, 1.4vw, 20px);
+  padding-inline: clamp(16px, 5vw, 56px);
+  width: max-content;
+  will-change: transform;
+}
+
+.shot:nth-child(3n + 2) {
+  width: clamp(240px, 24vw, 380px);
+  aspect-ratio: 3/4;
+}
+
+.shot-in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.shot img {
+  width: 116%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  margin-inline-start: -8%;
+  transition: filter 0.6s;
+}
+
+.shot:hover img {
+  filter: brightness(1.08);
+}
+
+.cap {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 40px 18px 14px;
+  text-align: start;
+  font-size: 15px;
+  background: linear-gradient(to top, rgba(10, 8, 6, 0.85), transparent);
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  color: #f2e9dd;
+}
+
+.cap em {
+  font-style: normal;
+  color: var(--gold);
+  font-size: 13px;
+}
+
+@media (max-width: 860px) {
+  .work-pin {
+    min-height: 0;
+    padding: 72px 0;
+  }
+
+  .track {
+    width: auto;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shot {
+    scroll-snap-align: center;
+    width: 78vw !important;
+    aspect-ratio: 4/3 !important;
+  }
+
+  .shot img {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (min-width: 861px) {
+  .track {
+    width: auto;
+    overflow-x: auto;
+  }
+}

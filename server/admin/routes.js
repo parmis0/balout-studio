@@ -1,0 +1,123 @@
+import { contentAdminRoutes } from '../content/routes.js';
+import { ApiError } from '../lib/errors.js';
+import { createAccounts } from './accounts.js';
+import { createAdminRepository } from './repository.js';
+import { createSessions, requireSameOrigin } from './session.js';
+import { parse } from './validation.js';
+
+const PAGE_SIZE = 20;
+const signInLimit = { max: 10, timeWindow: '15 minutes' };
+const notFound = () => new ApiError(404, 'not_found', 'این درخواست پیدا نشد.');
+
+const describe = ({ username, mustChangePassword }) => ({ username, mustChangePassword });
+
+/** Everything below /api/v1/admin. Only signing in works without a session. */
+export async function adminRoutes(app, { db, content }) {
+  const repository = createAdminRepository(db);
+  const sessions = createSessions(repository);
+  const accounts = createAccounts(repository);
+
+  app.addHook('onRequest', requireSameOrigin);
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('cache-control', 'no-store');
+  });
+
+  app.post('/session', { config: { rateLimit: signInLimit } }, async (request, reply) => {
+    const credentials = parse('credentials', request.body);
+    return { data: describe(await sessions.signIn(request, reply, credentials)) };
+  });
+
+  await app.register(async (secured) => {
+    secured.decorateRequest('admin', null);
+    secured.addHook('onRequest', async (request) => {
+      request.admin = await sessions.require(request);
+      if (request.admin.mustChangePassword && !request.routeOptions.config.allowsOldPassword) {
+        throw new ApiError(403, 'password_change_required', 'اول رمز خودتان را بگذارید.');
+      }
+    });
+
+    await secured.register(contentAdminRoutes, { content });
+
+    const leadWithHistory = async (id) => {
+      const lead = await repository.findLead(id);
+      if (!lead) throw notFound();
+      return { data: lead };
+    };
+
+    const open = { config: { allowsOldPassword: true } };
+
+    secured.get('/session', open, async ({ admin }) => ({ data: describe(admin) }));
+
+    secured.delete('/session', open, async (request, reply) => {
+      await sessions.signOut(request, reply);
+      return { data: null };
+    });
+
+    secured.delete('/sessions/others', async (request) => {
+      await sessions.signOutOthers(request);
+      return { data: null };
+    });
+
+    secured.put('/password', open, async (request, reply) => {
+      const admin = await accounts.changePassword(request.admin, parse('password', request.body));
+      await sessions.start(request, reply, admin);
+      request.log.info({ ip: request.ip }, 'Password of the panel changed');
+      return { data: describe(admin) };
+    });
+
+    secured.get('/accounts', async ({ admin }) => {
+      const [data, otherSessions] = await Promise.all([
+        accounts.list(admin),
+        sessions.countOthers(admin),
+      ]);
+      return { data, meta: { otherSessions } };
+    });
+
+    // Not DELETE: it carries the password, and some proxies drop the body of a DELETE.
+    secured.post('/accounts/:id/removal', async (request) => {
+      const { id } = parse('id', request.params);
+      await accounts.remove(request.admin, id, parse('confirmation', request.body));
+      request.log.info({ ip: request.ip }, 'Account of the panel removed');
+      return { data: null };
+    });
+
+    secured.get('/leads', async (request) => {
+      const { status, q, page } = parse('list', request.query);
+      const [{ rows, total }, counts] = await Promise.all([
+        repository.findLeads({
+          status,
+          search: q,
+          limit: PAGE_SIZE,
+          offset: (page - 1) * PAGE_SIZE,
+        }),
+        repository.countByStatus(),
+      ]);
+      const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      return { data: rows, meta: { total, page, pageCount, counts } };
+    });
+
+    secured.get('/leads/:id', ({ params }) => leadWithHistory(parse('id', params).id));
+
+    // Changes answer with the request and its new history.
+    secured.patch('/leads/:id', async ({ params, body, admin }) => {
+      const { id } = parse('id', params);
+      const { status } = parse('status', body);
+      if (!(await repository.setStatus(id, status, admin.username))) throw notFound();
+      return leadWithHistory(id);
+    });
+
+    secured.post('/leads/:id/notes', async ({ params, body, admin }, reply) => {
+      const { id } = parse('id', params);
+      const { text } = parse('note', body);
+      await leadWithHistory(id);
+      await repository.addNote(id, text, admin.username);
+      return reply.code(201).send(await leadWithHistory(id));
+    });
+
+    secured.delete('/leads/:id/notes/:noteId', async ({ params }) => {
+      const { id, noteId } = parse('noteId', params);
+      if (!(await repository.removeNote(id, noteId))) throw notFound();
+      return leadWithHistory(id);
+    });
+  });
+}

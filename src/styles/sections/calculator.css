@@ -1,0 +1,308 @@
+/* Price calculator: floor plan on a drafting sheet, and a printed receipt */
+
+.calc-band {
+  background: linear-gradient(180deg, var(--bg), var(--bg2));
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 36px;
+  align-items: start;
+}
+
+.sheet {
+  background: #fff;
+  border-radius: 4px;
+  padding: 18px;
+  box-shadow:
+    0 1px 0 rgba(31, 24, 19, 0.05),
+    0 30px 60px -40px rgba(60, 40, 20, 0.45);
+  position: relative;
+}
+
+.sheet::after {
+  content: '';
+  position: absolute;
+  width: 56px;
+  height: 20px;
+  background: rgba(220, 205, 170, 0.55);
+  top: -8px;
+  left: 40px;
+  transform: rotate(-4deg);
+}
+
+.sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dchips button {
+  border: 1px solid var(--line);
+  background: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  min-height: 38px;
+  font-size: 13.5px;
+  cursor: pointer;
+  color: var(--mute);
+}
+
+.dchips button[aria-pressed='true'] {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--bg2);
+}
+
+#deskSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#deskSvg .grid {
+  stroke: rgba(31, 24, 19, 0.06);
+}
+
+#deskSvg .grid.m {
+  stroke: rgba(31, 24, 19, 0.1);
+}
+
+#deskSvg .wall {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: square;
+}
+
+#deskSvg .cab {
+  fill: #ead9bf;
+  stroke: #a8683a;
+  stroke-width: 1.2;
+}
+
+#deskSvg .cab.isl {
+  fill: #e1cba8;
+}
+
+#deskSvg .upper {
+  fill: none;
+  stroke: #a8683a;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+#deskSvg .dim {
+  stroke: var(--ink);
+  stroke-width: 1;
+  fill: none;
+}
+
+#deskSvg .dim-t {
+  font: 500 14px var(--font);
+  fill: var(--ink);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 5px;
+}
+
+#deskSvg .lbl {
+  font: 400 12px var(--font);
+  fill: var(--mute);
+  text-anchor: middle;
+}
+
+#deskSvg .hdl {
+  fill: var(--brass);
+  stroke: #fff;
+  stroke-width: 3;
+  cursor: grab;
+}
+
+#deskSvg .hdl.drag {
+  cursor: grabbing;
+}
+
+#deskSvg .hit {
+  fill: transparent;
+  cursor: grab;
+}
+
+#deskSvg .hdl-ring {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 1.5;
+  opacity: 0.5;
+  animation: ping 2.2s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.sheet-foot {
+  font-size: 12px;
+  color: var(--mute);
+  margin: 4px 0 0;
+}
+
+.printer {
+  position: sticky;
+  top: 90px;
+}
+
+.slot {
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(#2a211b, #4a3b30);
+  box-shadow: inset 0 3px 4px rgba(0, 0, 0, 0.6);
+  margin-inline: -6px;
+  position: relative;
+  z-index: 2;
+}
+
+.paper-clip {
+  overflow: hidden;
+  margin-top: -7px;
+  padding: 0 4px 30px;
+}
+
+.receipt {
+  background: #fffefb;
+  padding: 26px 22px 34px;
+  font-size: 13.5px;
+  box-shadow: 0 18px 30px -20px rgba(60, 40, 20, 0.5);
+  --z: 10px;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--z)),
+    95% 100%,
+    90% calc(100% - var(--z)),
+    85% 100%,
+    80% calc(100% - var(--z)),
+    75% 100%,
+    70% calc(100% - var(--z)),
+    65% 100%,
+    60% calc(100% - var(--z)),
+    55% 100%,
+    50% calc(100% - var(--z)),
+    45% 100%,
+    40% calc(100% - var(--z)),
+    35% 100%,
+    30% calc(100% - var(--z)),
+    25% 100%,
+    20% calc(100% - var(--z)),
+    15% 100%,
+    10% calc(100% - var(--z)),
+    5% 100%,
+    0 calc(100% - var(--z))
+  );
+}
+
+.rc-h {
+  text-align: center;
+  border-bottom: 1px dashed rgba(31, 24, 19, 0.3);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+
+.rc-h b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.rc-tot {
+  border-top: 1px dashed rgba(31, 24, 19, 0.3);
+  margin-top: 14px;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.rc-h span,
+.rc-tot span {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.rc-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 7px 0;
+}
+
+.rc-row .dots {
+  flex: 1;
+  border-bottom: 1px dotted rgba(31, 24, 19, 0.35);
+  transform: translateY(-4px);
+}
+
+.rc-row small {
+  display: block;
+  color: var(--mute);
+  font-size: 11.5px;
+}
+
+.rc-row b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rc-tot b {
+  display: block;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.rc-f {
+  font-size: 11.5px;
+  color: var(--mute);
+  text-align: center;
+  margin: 12px 0 14px;
+}
+
+@media (max-width: 960px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .printer {
+    position: relative;
+    top: 0;
+    max-width: 380px;
+    margin-inline: auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  #calc h2 {
+    margin-bottom: 0.45em;
+  }
+}
+
+@keyframes ping {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}

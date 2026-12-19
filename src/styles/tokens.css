@@ -1,0 +1,45 @@
+/* Design tokens. The page is light; dark areas redefine the same names below. */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces, from the page to the deepest fill */
+  --bg: #fbf9f6;
+  --bg2: #f3eee7;
+  --bg3: #e8e0d4;
+
+  /* Text and lines */
+  --ink: #1f1813;
+  --mute: #6f6355;
+  --line: rgba(31, 24, 19, 0.12);
+
+  /* Accents */
+  --gold: #9b6a36;
+  --gold-strong: #7d5228; /* hover, small text */
+  --on-gold: #fff;
+  --brass: #c89b5a;
+  --espresso: #221a14;
+
+  --font: 'Vazirmatn Variable', Tahoma, sans-serif;
+  --r: 18px;
+  --pw: min(440px, 38vw); /* width of the hero panel */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero,
+.panel,
+.top:not(.solid),
+.foot,
+.lightbox {
+  color-scheme: dark;
+  --bg: #120e0b;
+  --bg2: #1a1411;
+  --bg3: #241b16;
+  --ink: #f2e9dd;
+  --mute: #b5a794;
+  --line: rgba(242, 233, 221, 0.12);
+  --gold: #d4a95c;
+  --gold-strong: #f0cf8e;
+  --on-gold: #1a120b;
+  color: var(--ink);
+}

@@ -1,0 +1,80 @@
+/* Page grid and section headings */
+
+.band {
+  padding: clamp(72px, 11vw, 150px) 0;
+  position: relative;
+}
+
+.wrap {
+  width: min(1240px, 100% - 2 * clamp(16px, 5vw, 56px));
+  margin-inline: auto;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 6vw, 96px);
+  align-items: start;
+}
+
+.big {
+  line-height: 1.1;
+}
+
+.band h2 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  font-weight: 300;
+}
+
+.sec-head {
+  margin-bottom: clamp(32px, 5vw, 60px);
+}
+
+.sec-head.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.sec-head.row .muted {
+  max-width: 340px;
+  margin: 0;
+}
+
+.paper {
+  background: var(--bg2);
+  color: var(--ink);
+}
+
+.paper :focus-visible {
+  outline-color: #8a5a2b;
+}
+
+.center {
+  align-items: center;
+}
+
+.center-t {
+  text-align: center;
+  margin-top: 28px;
+}
+
+.sec-head.row h2 {
+  max-width: 640px;
+}
+
+@media (max-width: 860px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The page opens with only the hero laid out. main.js lays out the rest section by section, because
+   all of it at once keeps a phone busy for most of a second. Without JavaScript the browser does it
+   as the visitor scrolls. */
+main > section:not(.hero, .laid-out) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}

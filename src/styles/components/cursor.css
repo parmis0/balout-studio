@@ -1,0 +1,94 @@
+/* Drafting-cross cursor (ui/cursor.js). Light areas use oak, dark ones gold. */
+
+.cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: none;
+  --c: #8a5a2b;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.cursor.dark {
+  --c: #f0cf8e;
+}
+
+.cursor.on {
+  opacity: 1;
+}
+
+html.has-cursor,
+html.has-cursor * {
+  cursor: none !important;
+}
+
+html.has-cursor .cursor {
+  display: block;
+}
+
+.cursor i,
+.cursor .c-x {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.cursor i::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--c);
+  border-width: 2px 0 0 2px;
+  transition: border-color 0.3s;
+}
+
+.c-x::before {
+  content: '';
+  position: absolute;
+  background: var(--c);
+  transition:
+    transform 0.35s var(--ease),
+    background 0.3s;
+  left: -6px;
+  top: -0.75px;
+  width: 12px;
+  height: 1.5px;
+}
+
+.c-x::after {
+  content: '';
+  position: absolute;
+  background: var(--c);
+  transition:
+    transform 0.35s var(--ease),
+    background 0.3s;
+  left: -0.75px;
+  top: -6px;
+  width: 1.5px;
+  height: 12px;
+}
+
+.cursor.snap .c-x::before,
+.cursor.snap .c-x::after {
+  background: #fff;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  transform: scale(0.6);
+}
+
+.cursor.text .c-x::before {
+  transform: scaleX(0);
+}
+
+.cursor.text .c-x::after {
+  background: var(--c);
+  box-shadow: none;
+  transform: scaleY(1.5);
+}

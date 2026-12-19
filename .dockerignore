@@ -1,0 +1,12 @@
+# The image gets its settings from the host, never from a file.
+.env*
+.data
+.git
+.github
+.vscode
+node_modules
+dist
+docs
+server/tests
+*.log
+*.md

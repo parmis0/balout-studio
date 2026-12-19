@@ -1,0 +1,53 @@
+/* Loading screen: oak growth rings on a canvas (sections/loader.js) */
+
+.loader {
+  position: absolute;
+  inset: 0;
+  background: #15100c;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  z-index: 30;
+}
+
+/* Without scripts nothing would ever lift it. */
+@media (scripting: none) {
+  .loader {
+    display: none;
+  }
+}
+
+.loader canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.loader-in {
+  position: relative;
+  text-align: center;
+}
+
+.loader-pct {
+  font-size: 15px;
+  color: #f0cf8e;
+  font-variant-numeric: tabular-nums;
+}
+
+.loader.err canvas {
+  opacity: 0.2;
+}
+
+.loader.err .loader-pct {
+  max-width: 240px;
+  color: #f2e9dd;
+}
+
+.load-mark {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 6px;
+  display: block;
+  stroke-width: 1.1;
+}

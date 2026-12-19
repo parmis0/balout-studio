@@ -1,0 +1,237 @@
+/* Quality levels: exploded door with numbered layers */
+
+.cut-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  margin-bottom: 40px;
+}
+
+.cut-seg button {
+  border: 0;
+  background: none;
+  padding: 9px 22px;
+  min-height: 44px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--mute);
+  transition:
+    background 0.4s var(--ease),
+    color 0.4s;
+}
+
+.cut-seg button[aria-selected='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.cut-seg button i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--gold);
+  margin-inline-start: 6px;
+}
+
+.cut-seg button[aria-selected='true'] i {
+  color: #e6c58d;
+}
+
+.cut-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 60px;
+  align-items: center;
+}
+
+.cut-fig {
+  position: relative;
+  display: block;
+}
+
+.cut-who {
+  color: var(--mute);
+  margin-bottom: 16px;
+}
+
+.cut-price {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 26px;
+}
+
+.cut-price b {
+  font-size: clamp(64px, 7vw, 104px);
+  font-weight: 200;
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+}
+
+.cut-price span {
+  font-size: 14px;
+  color: var(--mute);
+  line-height: 1.5;
+  padding-bottom: 6px;
+}
+
+.cut-dl {
+  margin: 0 0 24px;
+}
+
+.cut-dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.cut-dl dt {
+  color: var(--mute);
+}
+
+.cut-dl dd {
+  margin: 0;
+  text-align: left;
+}
+
+.tx-pic {
+  position: relative;
+  aspect-ratio: 1100/900;
+  max-width: max(280px, calc((100svh - 150px) * 1.222));
+  margin-inline: auto;
+}
+
+.tx-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 11%, #000 84%, transparent),
+    linear-gradient(#000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(90deg, transparent, #000 11%, #000 84%, transparent),
+    linear-gradient(#000 86%, transparent);
+  mask-composite: intersect;
+}
+
+.tx-pic img.on {
+  opacity: 1;
+}
+
+.tx-dots i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 500;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(40, 25, 10, 0.3);
+  transition:
+    background 0.25s,
+    color 0.25s,
+    scale 0.25s;
+}
+
+.tx-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 4px 24px;
+}
+
+.tx-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 8px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--mute);
+  cursor: default;
+}
+
+.tx-list em {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: #fff;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+
+.tx-list b {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.tx-dots i.hot {
+  background: var(--gold);
+  color: #fff;
+  scale: 1.2;
+}
+
+.tx-list li.hot em {
+  background: var(--gold);
+  color: #fff;
+}
+
+@media (max-width: 860px) {
+  .cut-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .cut-seg button {
+    padding: 8px 14px;
+  }
+
+  .tx-list {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 14px;
+  }
+
+  .tx-list b {
+    font-size: 13.5px;
+  }
+
+  .tx-list li {
+    font-size: 12px;
+    gap: 9px;
+  }
+
+  .tx-dots i {
+    width: 23px;
+    height: 23px;
+    margin: -12px 0 0 -12px;
+    font-size: 12px;
+  }
+}

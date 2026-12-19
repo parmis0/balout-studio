@@ -1,0 +1,379 @@
+/* Door materials: fan of samples, 3D door and comparison */
+
+.m-for {
+  font-size: 15px;
+  margin-bottom: 14px;
+}
+
+.pc {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14.5px;
+}
+
+.pc li {
+  display: flex;
+  gap: 8px;
+  padding: 5px 0;
+}
+
+.pros li::before {
+  content: '+';
+  color: #3f7a4e;
+  font-weight: 700;
+}
+
+.cons li::before {
+  content: '−';
+  color: #a2452e;
+  font-weight: 700;
+}
+
+.door-stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  min-height: 520px;
+}
+
+.door-stage:active {
+  cursor: grabbing;
+}
+
+#doorGl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.door-views {
+  position: absolute;
+  top: 14px;
+  inset-inline: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  width: fit-content;
+  margin-inline: auto;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+}
+
+.door-views button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.door-views button[aria-pressed='true'] {
+  background: var(--espresso);
+  color: #f2e9dd;
+}
+
+.door-edge {
+  position: absolute;
+  bottom: 12px;
+  inset-inline: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.sw-name {
+  font-size: 14px;
+  display: block;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+
+.m-struct {
+  font-size: 14.5px;
+  line-height: 1.8;
+  margin-bottom: 14px;
+}
+
+.m-struct span,
+.m-for span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.m-for small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.bars {
+  display: grid;
+  gap: 9px;
+  margin: 0 0 18px;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 108px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.bar i {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--bg3);
+  overflow: hidden;
+}
+
+.bar b {
+  display: block;
+  height: 100%;
+  width: calc(var(--v) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9a063, #8a5a2b);
+  transform-origin: right;
+}
+
+.bar em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.bar.price {
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+}
+
+.bar.price b {
+  background: var(--espresso);
+}
+
+.mx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px 40px;
+  align-items: center;
+}
+
+.fan {
+  position: relative;
+  height: 440px;
+}
+
+.blade {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  width: 62px;
+  height: 350px;
+  margin-left: -31px;
+  border-radius: 8px;
+  transform-origin: 50% calc(100% - 28px);
+  background: #fff;
+  box-shadow:
+    0 2px 3px rgba(60, 40, 20, 0.15),
+    0 12px 24px -14px rgba(60, 40, 20, 0.5);
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.blade .bl-face {
+  position: absolute;
+  inset: 6px 6px 96px;
+  border-radius: 4px;
+}
+
+.blade .bl-lab {
+  position: absolute;
+  inset-inline: 3px;
+  bottom: 44px;
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--mute);
+}
+
+.blade .bl-lab b {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.blade::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(#c8b79e 30%, #8a7861 32% 60%, #d8cfc2 62%);
+}
+
+.blade:focus-visible {
+  outline: 2px solid var(--gold);
+}
+
+.blade.sel {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 20px 30px -14px rgba(60, 40, 20, 0.6);
+}
+
+.fg {
+  background-image:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0) 30%,
+      rgba(255, 255, 255, 0.55) 42%,
+      rgba(255, 255, 255, 0) 52%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.08));
+}
+
+.fs {
+  background-image: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 25%,
+    rgba(255, 255, 255, 0.12) 45%,
+    rgba(255, 255, 255, 0) 65%
+  );
+}
+
+.fan-hint {
+  text-align: center;
+  font-size: 13px;
+  color: var(--mute);
+  margin: 0;
+}
+
+.mx-info {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+  margin-top: 10px;
+}
+
+.mx-info h3 {
+  font-size: clamp(28px, 3vw, 40px);
+  margin-bottom: 2px;
+}
+
+.fw {
+  background-image: url(/assets/img/wood5-s.webp);
+  background-size: cover;
+  background-blend-mode: hard-light;
+}
+
+.fw.w1 {
+  background-image: url(/assets/img/wood1-s.webp);
+}
+
+#doorGl.ready {
+  opacity: 1;
+}
+
+@media (max-width: 960px) {
+  .mx-info {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .mx-info > :last-child {
+    grid-column: 1/-1;
+  }
+}
+
+@media (max-width: 800px) {
+  .bar {
+    grid-template-columns: 72px minmax(0, 1fr) 92px;
+    gap: 8px;
+  }
+
+  .mx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .door-stage {
+    min-height: 380px;
+  }
+
+  .fan {
+    height: 300px;
+  }
+
+  .blade {
+    height: 250px;
+    width: 44px;
+    margin-left: -22px;
+  }
+
+  .blade .bl-face {
+    bottom: 80px;
+  }
+
+  .blade .bl-lab {
+    font-size: 9px;
+    bottom: 36px;
+  }
+
+  .mx-info {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1000px) {
+  .blade {
+    height: 250px;
+    width: 44px;
+    margin-left: -22px;
+  }
+
+  .blade .bl-face {
+    bottom: 80px;
+  }
+
+  .blade .bl-lab {
+    font-size: 9px;
+    bottom: 36px;
+  }
+}

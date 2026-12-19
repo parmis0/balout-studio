@@ -1,0 +1,259 @@
+/* Contact: phone number and a form written as a sentence */
+
+.form-note {
+  margin: 0;
+  font-size: 14px;
+  min-height: 1.5em;
+  color: var(--gold);
+}
+
+.form-note a {
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* Seen only by bots */
+.form-trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sform [type='submit']:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.est-chip {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(212, 169, 92, 0.12);
+  border: 1px dashed var(--gold);
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.est-chip button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--mute);
+}
+
+.done {
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 20px 0;
+}
+
+.ok {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 28px;
+}
+
+.done:focus {
+  outline: none;
+}
+
+.done-code b {
+  display: inline-block;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
+.done-alt {
+  padding: 10px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.done-alt:hover {
+  color: var(--gold);
+}
+
+.done h3 {
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.contact {
+  background:
+    radial-gradient(ellipse at 80% 0, rgba(168, 104, 58, 0.1), transparent 60%), var(--bg);
+}
+
+.est-chip[hidden] {
+  display: none;
+}
+
+.big-tel {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.18em;
+  text-decoration: none;
+  font-size: clamp(46px, 11vw, 170px);
+  font-weight: 200;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin: 10px 0 18px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.12em;
+  overflow: hidden;
+  color: var(--ink);
+}
+
+.big-tel span {
+  display: inline-block;
+  transition: color 0.5s var(--ease);
+}
+
+.big-tel:hover span {
+  color: var(--gold);
+}
+
+.call-sub {
+  color: var(--mute);
+}
+
+.call-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 34px;
+  margin: 8px 0 60px;
+}
+
+.call-links a {
+  font-size: clamp(20px, 2.4vw, 30px);
+  font-weight: 300;
+  text-decoration: none;
+  background: linear-gradient(var(--gold), var(--gold)) 100% 100%/0 1px no-repeat;
+  transition: background-size 0.5s var(--ease);
+}
+
+.call-links a:hover {
+  background-size: 100% 1px;
+}
+
+.call-links small {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.sform {
+  max-width: 1000px;
+}
+
+.sform .s-line {
+  font-size: clamp(20px, 2.3vw, 30px);
+  font-weight: 300;
+  line-height: 2.2;
+  margin: 0;
+}
+
+.sform label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.sform input,
+.sform select,
+.sform textarea {
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  background: none;
+  padding: 0 6px;
+  border-radius: 0;
+  outline: none;
+  font-size: inherit;
+  vertical-align: baseline;
+}
+
+.sform input {
+  width: 7.2em;
+}
+
+.sform select {
+  cursor: pointer;
+  padding-inline-end: 4px;
+  max-width: 100%;
+}
+
+.sform textarea {
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  background: none;
+  padding: 0 6px;
+  border-radius: 0;
+  outline: none;
+  vertical-align: baseline;
+  display: block;
+  width: 100%;
+  font-size: 18px;
+  line-height: 1.7;
+  margin-top: 18px;
+  resize: vertical;
+  min-height: 2.2em;
+  border-bottom-color: var(--line);
+}
+
+.sform input[name='phone'] {
+  width: 7.6em;
+}
+
+.sform :is(input, select, textarea):focus {
+  border-color: var(--gold);
+}
+
+.sform .bad {
+  border-color: #d9705a !important;
+}
+
+.sform .s-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+@media (max-width: 600px) {
+  .sform .s-line {
+    font-size: 20px;
+    line-height: 2.4;
+  }
+
+  .sform input {
+    width: 8.5em;
+  }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  #contact textarea {
+    resize: none;
+    min-height: 96px;
+  }
+}

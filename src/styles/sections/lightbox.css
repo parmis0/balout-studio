@@ -1,0 +1,67 @@
+/* Full-screen photo viewer */
+
+.lightbox {
+  border: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100svh;
+  background: rgba(8, 6, 5, 0.95);
+}
+
+.lightbox::backdrop {
+  background: rgba(8, 6, 5, 0.8);
+}
+
+.lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+
+.lightbox img {
+  max-width: 92vw;
+  max-height: 80svh;
+  border-radius: 4px;
+}
+
+.lightbox p {
+  position: absolute;
+  bottom: 20px;
+  inset-inline: 0;
+  text-align: center;
+  margin: 0;
+  color: var(--mute);
+}
+
+.lb-btn {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(18, 14, 11, 0.6);
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.lb-btn:hover {
+  border-color: var(--gold);
+}
+
+.lb-x {
+  top: 20px;
+  inset-inline-end: 20px;
+}
+
+.lb-prev {
+  top: 50%;
+  inset-inline-start: 20px;
+  transform: translateY(-50%);
+}
+
+.lb-next {
+  top: 50%;
+  inset-inline-end: 20px;
+  transform: translateY(-50%);
+}

@@ -1,0 +1,497 @@
+{
+  "schema": "kitchen-cameras/1.0",
+  "default": "CAM_Hero",
+  "reset_view": "CAM_Hero",
+  "cameras": [
+    {
+      "name": "CAM_Hero",
+      "purpose": "Main hero: whole L-kitchen, dining table foreground",
+      "position_blender": [
+        0.25,
+        -4.55,
+        1.5
+      ],
+      "target_blender": [
+        2.35,
+        -0.75,
+        1.25
+      ],
+      "position_threejs": [
+        0.25,
+        1.5,
+        4.55
+      ],
+      "target_threejs": [
+        2.35,
+        1.25,
+        0.75
+      ],
+      "lens_mm": 22,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 49.43,
+      "fov_vertical_deg_9x16_mobile": 68.81,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Overview",
+      "purpose": "Complete kitchen + living overview",
+      "position_blender": [
+        -1.6,
+        -4.7,
+        2.15
+      ],
+      "target_blender": [
+        1.9,
+        -1.0,
+        0.95
+      ],
+      "position_threejs": [
+        -1.6,
+        2.15,
+        4.7
+      ],
+      "target_threejs": [
+        1.9,
+        0.95,
+        1.0
+      ],
+      "lens_mm": 18,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 58.72,
+      "fov_vertical_deg_9x16_mobile": 75.2,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Upper_Cabinets",
+      "purpose": "Wall cabinets + gold inlay",
+      "position_blender": [
+        2.0,
+        -2.7,
+        1.75
+      ],
+      "target_blender": [
+        2.7,
+        -0.2,
+        1.95
+      ],
+      "position_threejs": [
+        2.0,
+        1.75,
+        2.7
+      ],
+      "target_threejs": [
+        2.7,
+        1.95,
+        0.2
+      ],
+      "lens_mm": 24,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 45.75,
+      "fov_vertical_deg_9x16_mobile": 65.88,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Lower_Cabinets",
+      "purpose": "Base run fronts",
+      "position_blender": [
+        2.75,
+        -2.35,
+        0.95
+      ],
+      "target_blender": [
+        2.0,
+        -0.4,
+        0.45
+      ],
+      "position_threejs": [
+        2.75,
+        0.95,
+        2.35
+      ],
+      "target_threejs": [
+        2.0,
+        0.45,
+        0.4
+      ],
+      "lens_mm": 24,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 45.75,
+      "fov_vertical_deg_9x16_mobile": 65.88,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Cabinet_Interior",
+      "purpose": "Open wall cabinet with dish rack",
+      "position_blender": [
+        2.3,
+        -1.45,
+        1.72
+      ],
+      "target_blender": [
+        2.35,
+        -0.15,
+        1.8
+      ],
+      "position_threejs": [
+        2.3,
+        1.72,
+        1.45
+      ],
+      "target_threejs": [
+        2.35,
+        1.8,
+        0.15
+      ],
+      "lens_mm": 30,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 37.3,
+      "fov_vertical_deg_9x16_mobile": 58.09,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Drawer_Mechanism",
+      "purpose": "Drawers + full-extension runners",
+      "position_blender": [
+        2.3,
+        -1.8,
+        1.2
+      ],
+      "target_blender": [
+        2.85,
+        -1.05,
+        0.6
+      ],
+      "position_threejs": [
+        2.3,
+        1.2,
+        1.8
+      ],
+      "target_threejs": [
+        2.85,
+        0.6,
+        1.05
+      ],
+      "lens_mm": 30,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 37.3,
+      "fov_vertical_deg_9x16_mobile": 58.09,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Hinge_Detail",
+      "purpose": "Concealed hinge macro",
+      "position_blender": [
+        2.12,
+        -0.62,
+        1.98
+      ],
+      "target_blender": [
+        2.335,
+        -0.34,
+        2.01
+      ],
+      "position_threejs": [
+        2.12,
+        1.98,
+        0.62
+      ],
+      "target_threejs": [
+        2.335,
+        2.01,
+        0.34
+      ],
+      "lens_mm": 50,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 22.9,
+      "fov_vertical_deg_9x16_mobile": 40.45,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Wood_Macro",
+      "purpose": "Oak grain + gold strip macro",
+      "position_blender": [
+        1.62,
+        -0.66,
+        2.04
+      ],
+      "target_blender": [
+        1.74,
+        -0.352,
+        2.115
+      ],
+      "position_threejs": [
+        1.62,
+        2.04,
+        0.66
+      ],
+      "target_threejs": [
+        1.74,
+        2.115,
+        0.352
+      ],
+      "lens_mm": 85,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 13.59,
+      "fov_vertical_deg_9x16_mobile": 25.58,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Countertop_Detail",
+      "purpose": "Worktop, sink, tap, stone",
+      "position_blender": [
+        2.05,
+        -1.1,
+        1.18
+      ],
+      "target_blender": [
+        2.45,
+        -0.25,
+        0.9
+      ],
+      "position_threejs": [
+        2.05,
+        1.18,
+        1.1
+      ],
+      "target_threejs": [
+        2.45,
+        0.9,
+        0.25
+      ],
+      "lens_mm": 40,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 28.41,
+      "fov_vertical_deg_9x16_mobile": 47.94,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Appliances",
+      "purpose": "Tower: fridge, oven, microwave",
+      "position_blender": [
+        0.95,
+        -2.2,
+        1.25
+      ],
+      "target_blender": [
+        0.85,
+        -0.55,
+        1.2
+      ],
+      "position_threejs": [
+        0.95,
+        1.25,
+        2.2
+      ],
+      "target_threejs": [
+        0.85,
+        1.2,
+        0.55
+      ],
+      "lens_mm": 28,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 39.76,
+      "fov_vertical_deg_9x16_mobile": 60.53,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Dining",
+      "purpose": "Dining table, chairs, pendant",
+      "position_blender": [
+        2.85,
+        -3.9,
+        1.35
+      ],
+      "target_blender": [
+        1.35,
+        -2.0,
+        0.85
+      ],
+      "position_threejs": [
+        2.85,
+        1.35,
+        3.9
+      ],
+      "target_threejs": [
+        1.35,
+        0.85,
+        2.0
+      ],
+      "lens_mm": 30,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 37.3,
+      "fov_vertical_deg_9x16_mobile": 58.09,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Glass_Wall_Cabinet",
+      "purpose": "Lit glass wall cabinet G01, door open",
+      "position_blender": [
+        1.52,
+        -1.75,
+        1.8
+      ],
+      "target_blender": [
+        1.35,
+        -0.17,
+        2.0
+      ],
+      "position_threejs": [
+        1.52,
+        1.8,
+        1.75
+      ],
+      "target_threejs": [
+        1.35,
+        2.0,
+        0.17
+      ],
+      "lens_mm": 26,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 42.55,
+      "fov_vertical_deg_9x16_mobile": 63.12,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Wine_Cooler",
+      "purpose": "Lit wine cooler R02, door open",
+      "position_blender": [
+        2.0,
+        -1.15,
+        0.95
+      ],
+      "target_blender": [
+        3.3,
+        -1.76,
+        0.42
+      ],
+      "position_threejs": [
+        2.0,
+        0.95,
+        1.15
+      ],
+      "target_threejs": [
+        3.3,
+        0.42,
+        1.76
+      ],
+      "lens_mm": 26,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 42.55,
+      "fov_vertical_deg_9x16_mobile": 63.12,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    },
+    {
+      "name": "CAM_Display_Cabinet",
+      "purpose": "Lit glass display cabinet R04, door open",
+      "position_blender": [
+        2.0,
+        -2.66,
+        0.95
+      ],
+      "target_blender": [
+        3.3,
+        -2.47,
+        0.42
+      ],
+      "position_threejs": [
+        2.0,
+        0.95,
+        2.66
+      ],
+      "target_threejs": [
+        3.3,
+        0.42,
+        2.47
+      ],
+      "lens_mm": 26,
+      "sensor_width_mm": 36,
+      "fov_vertical_deg_16x9": 42.55,
+      "fov_vertical_deg_9x16_mobile": 63.12,
+      "near": 0.02,
+      "far": 50,
+      "transition": {
+        "duration_s": 1.6,
+        "ease": "power2.inOut",
+        "path": "lerp position + lerp target"
+      }
+    }
+  ]
+}

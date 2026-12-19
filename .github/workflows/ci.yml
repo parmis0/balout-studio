@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx prettier --check .
+      - run: npm test
+
+  # Starts the image the way the host does, with a real PostgreSQL.
+  image:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: only-for-this-check
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t site .
+      - name: Start the site
+        run: >
+          docker run -d --name site --network host
+          -e DATABASE_URL=postgresql://postgres:only-for-this-check@127.0.0.1:5432/postgres
+          -e SITE_URL=http://127.0.0.1:3000
+          site
+      - name: Open the page and ask for the health of the database
+        run: |
+          curl --fail --silent --retry 15 --retry-delay 2 --retry-all-errors http://127.0.0.1:3000/api/health
+          curl --fail --silent http://127.0.0.1:3000/ | grep --quiet '<h1'
+      - if: failure()
+        run: docker logs site

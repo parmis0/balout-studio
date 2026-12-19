@@ -1,0 +1,304 @@
+/* Pinned 3D cabinet that comes apart on scroll */
+
+.anatomy {
+  position: relative;
+  background: radial-gradient(ellipse at 30% 55%, #fff 0, #efe9e0 55%, #e4dcd0 100%);
+}
+
+.ana-pin {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+}
+
+#cab {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 62%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+#cab.ready {
+  opacity: 1;
+}
+
+.ana-copy {
+  position: absolute;
+  right: clamp(16px, 5vw, 72px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(440px, 34vw);
+}
+
+.ana-copy h2 {
+  font-size: clamp(30px, 3.2vw, 46px);
+  margin-bottom: 0.3em;
+}
+
+.ana-steps {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.ana-steps li {
+  border-bottom: 1px solid var(--line);
+  opacity: 0.42;
+  transition: opacity 0.5s;
+}
+
+.ana-steps h3 {
+  font-size: 17px;
+  font-weight: 400;
+  padding: 10px 0;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.ana-steps em {
+  font-style: normal;
+  font-size: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  color: var(--mute);
+  flex: none;
+  transition: all 0.4s;
+}
+
+.as-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.6s var(--ease);
+  overflow: hidden;
+}
+
+.as-body > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.as-body p {
+  color: var(--mute);
+  font-size: 14.5px;
+  margin: 0;
+}
+
+.as-body dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.as-body dl div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin: 10px 0 14px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.as-body dt {
+  font-size: 11.5px;
+  color: var(--mute);
+}
+
+.as-body dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ana-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 500;
+  white-space: nowrap;
+  margin: -16px 0 0 -40px;
+  opacity: 0;
+  transition: opacity 0.4s;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.ana-steps li.on,
+.ana-tag.show,
+.anatomy.static .ana-steps li {
+  opacity: 1;
+}
+
+.ana-steps li.on em {
+  background: var(--gold);
+  color: var(--on-gold);
+  border-color: var(--gold);
+}
+
+.ana-steps li.on .as-body,
+.anatomy.static .as-body {
+  grid-template-rows: 1fr;
+}
+
+.ana-progress {
+  position: absolute;
+  inset-inline: clamp(16px, 5vw, 72px);
+  bottom: 28px;
+  height: 1px;
+  background: var(--line);
+}
+
+.ana-progress i {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform-origin: right;
+  transform: scaleX(0);
+}
+
+@media (min-width: 861px) {
+  #cab {
+    -webkit-mask: linear-gradient(90deg, #000 84%, transparent);
+    mask: linear-gradient(90deg, #000 84%, transparent);
+  }
+}
+
+@media (min-width: 861px) and (max-height: 860px) {
+  .ana-copy {
+    top: calc(50% + 34px);
+  }
+
+  .ana-copy h2 {
+    font-size: clamp(24px, 2.1vw, 32px);
+  }
+
+  .ana-steps {
+    margin-top: 14px;
+  }
+
+  .ana-steps h3 {
+    padding: 7px 0;
+  }
+}
+
+@media (max-width: 860px) {
+  #cab {
+    width: 100%;
+    top: 56px;
+    -webkit-mask: linear-gradient(#000 82%, transparent);
+    mask: linear-gradient(#000 82%, transparent);
+    height: max(36svh, calc(100svh - 322px));
+  }
+
+  .ana-copy {
+    top: auto;
+    transform: none;
+    inset-inline: 16px;
+    width: auto;
+    bottom: 34px;
+  }
+
+  .ana-steps {
+    margin-top: 10px;
+  }
+
+  .ana-copy > .muted,
+  .ana-steps li:not(.on) {
+    display: none;
+  }
+
+  .anatomy.static .ana-steps li {
+    display: block;
+  }
+
+  .anatomy.static .ana-pin {
+    height: auto;
+  }
+
+  .anatomy.static #cab {
+    position: relative;
+    height: 60vh;
+  }
+
+  .anatomy.static .ana-copy {
+    position: relative;
+    bottom: auto;
+    padding-bottom: 40px;
+  }
+
+  .ana-tag {
+    font-size: 13px;
+  }
+
+  .as-body dl {
+    gap: 4px;
+  }
+
+  .as-body dl div {
+    padding: 6px 8px;
+    margin: 8px 0 6px;
+  }
+
+  .ana-copy h2 {
+    font-size: clamp(20px, 6.2vw, 26px);
+    white-space: nowrap;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #cab {
+    top: 56px;
+    left: 0;
+    width: 50%;
+    height: calc(100% - 56px);
+    -webkit-mask: linear-gradient(90deg, #000 84%, transparent);
+    mask: linear-gradient(90deg, #000 84%, transparent);
+  }
+
+  .ana-copy {
+    top: calc(50% + 10px);
+    bottom: auto;
+    transform: translateY(-50%);
+    left: auto;
+    right: 16px;
+    width: 47%;
+  }
+
+  .ana-copy h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+
+  .ana-steps {
+    margin-top: 6px;
+  }
+
+  .ana-copy > .muted,
+  .ana-steps li:not(.on),
+  .anatomy.static .ana-steps li:not(.on) {
+    display: none;
+  }
+
+  .ana-progress {
+    bottom: 12px;
+  }
+
+  .anatomy.static .ana-pin {
+    height: 100svh;
+  }
+}

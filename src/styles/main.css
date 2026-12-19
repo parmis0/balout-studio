@@ -1,0 +1,29 @@
+@import './fonts.css';
+@import 'lenis/dist/lenis.css';
+
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './components/buttons.css';
+@import './components/cursor.css';
+@import './components/details.css';
+
+/* Sections, in page order */
+@import './sections/loader.css';
+@import './sections/header.css';
+@import './sections/menu.css';
+@import './sections/hero.css';
+@import './sections/hero-panel.css';
+@import './sections/spaces.css';
+@import './sections/compare.css';
+@import './sections/anatomy.css';
+@import './sections/tiers.css';
+@import './sections/calculator.css';
+@import './sections/process.css';
+@import './sections/materials.css';
+@import './sections/gallery.css';
+@import './sections/lightbox.css';
+@import './sections/trust.css';
+@import './sections/faq.css';
+@import './sections/contact.css';
+@import './sections/footer.css';
