@@ -1,12 +1,12 @@
 import { LEAD_MESSAGES } from '../../shared/messages.js';
 import { isMobileNumber, normalizePhone } from '../../shared/phone.js';
-import { SPACES } from '../content.js';
+import { SITE, SPACES } from '../content.js';
 import { createId, postJson } from '../lib/api.js';
 import { $, $$ } from '../lib/dom.js';
 import { prefersReducedMotion } from '../lib/media.js';
 import { gsap } from '../lib/motion.js';
-import { whatsappLink } from '../lib/whatsapp.js';
 import { escapeHtml } from '../../shared/escape-html.js';
+import { chatLink } from '../../shared/page/chat-links.js';
 
 const form = $('#form');
 const note = $('#formNote');
@@ -66,42 +66,28 @@ function requestIdFor(lead) {
   return lastAttempt.requestId;
 }
 
-const leadAsText = (lead, trackingCode) =>
-  [
-    'سلام، درخواست بازدید رایگان دارم.',
-    trackingCode && `کد پیگیری: ${trackingCode}`,
-    `نام: ${lead.name}`,
-    `موبایل: ${lead.phone}`,
-    `نوع کار: ${lead.projectType}`,
-    lead.area && `محل: ${lead.area}`,
-    `زمان تماس: ${lead.preferredTime}`,
-    lead.estimate && `برآورد سایت: ${lead.estimate}`,
-    lead.message && `توضیحات: ${lead.message}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+const phoneLink = () =>
+  `<a href="tel:${escapeHtml(SITE.phone)}" dir="ltr">${escapeHtml(SITE.phoneText)}</a>`;
 
-/** `chat` is the bot's link; it is null when the bot is off or cannot be reached. */
-function nextStepTemplate(lead, trackingCode, chat) {
-  const whatsapp = whatsappLink(leadAsText(lead, trackingCode));
-  if (!chat) {
-    return `
-    <p class="muted">اگر عجله دارید، همین را در واتس‌اپ بفرستید.</p>
-    <a class="btn btn-gold wide" href="${whatsapp}" target="_blank" rel="noopener">ارسال در واتس‌اپ</a>`;
+/** `chats` are links to the bots that know this request; empty while no bot answers. */
+function nextStepTemplate(chats) {
+  if (!chats.length) {
+    return `<p class="muted">اگر عجله دارید، تماس بگیرید: ${phoneLink()}</p>`;
   }
   return `
-    <p class="muted">تا آن موقع، ربات ما در ${escapeHtml(chat.label)} به سؤال‌هایتان درباره قیمت، جنس و زمان ساخت جواب می‌دهد.</p>
-    <a class="btn btn-gold wide" href="${escapeHtml(chat.url)}" target="_blank" rel="noopener">ادامه در ${escapeHtml(chat.label)}</a>
-    <a class="done-alt" href="${whatsapp}" target="_blank" rel="noopener">ارسال در واتس‌اپ</a>`;
+    <p class="muted">تا آن موقع، ربات ما به سؤال‌هایتان درباره قیمت، جنس و زمان ساخت جواب می‌دهد و وضعیت درخواست را هم نشان می‌دهد.</p>
+    <p class="chat-btns">${chats
+      .map((chat, i) => chatLink(chat, 'ادامه در', `btn ${i ? 'btn-line' : 'btn-gold'}`))
+      .join('')}</p>`;
 }
 
-const successTemplate = (lead, trackingCode, chat) => `
+const successTemplate = (lead, trackingCode, chats) => `
   <div class="done" tabindex="-1">
     <div class="ok">✓</div>
     <h3>${escapeHtml(lead.name)} عزیز، درخواست شما ثبت شد</h3>
     <p class="done-code">کد پیگیری: <b dir="ltr">${escapeHtml(trackingCode)}</b></p>
     <p class="muted">برای هماهنگی زمان بازدید، ${lead.preferredTime} با شماره <span dir="ltr">${lead.phone}</span> تماس می‌گیریم.</p>
-    ${nextStepTemplate(lead, trackingCode, chat)}
+    ${nextStepTemplate(chats)}
   </div>`;
 
 function showProblems(problems) {
@@ -111,16 +97,16 @@ function showProblems(problems) {
   note.textContent = problems[0].message;
 }
 
-function showFailure(error, lead) {
+function showFailure(error) {
   if (error.details.length) {
     showProblems(error.details);
     return;
   }
-  note.innerHTML = `${escapeHtml(error.message)} <a href="${whatsappLink(leadAsText(lead))}" target="_blank" rel="noopener">ارسال همین درخواست در واتس‌اپ</a>`;
+  note.innerHTML = `${escapeHtml(error.message)} دوباره امتحان کنید یا تماس بگیرید: ${phoneLink()}`;
 }
 
-function showSuccess(lead, { trackingCode, chat }) {
-  form.innerHTML = successTemplate(lead, trackingCode, chat);
+function showSuccess(lead, { trackingCode, chats }) {
+  form.innerHTML = successTemplate(lead, trackingCode, chats);
   $('.done', form).focus();
   if (!prefersReducedMotion) {
     gsap.from('.done > *', { y: 20, autoAlpha: 0, stagger: 0.08, duration: 0.7 });
@@ -150,7 +136,7 @@ async function handleSubmit(event) {
     showSuccess(lead, await postJson('/leads', { ...lead, requestId: requestIdFor(lead) }));
   } catch (error) {
     setSending(false);
-    showFailure(error, lead);
+    showFailure(error);
   }
 }
 

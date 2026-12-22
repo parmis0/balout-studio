@@ -2,7 +2,7 @@
  * The page and the 3D scenes never import each other; they talk through window events.
  *
  * hero:open                                        the loading screen opens
- * kitchen:ready | intro-done                       loading of the hero scene
+ * kitchen:progress | ready | intro-done | failed   loading of the hero scene
  * kitchen:focus | overview | tour | open-all      what the hero scene is showing
  * kitchen:go-*  | toggle-*                        requests from the page to the hero scene
  * cabinet:ready | progress                         the exploded cabinet, pulled apart by scroll

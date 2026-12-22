@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ne } from 'drizzle-orm';
 import { leads } from '../db/schema.js';
 
 const receipt = {
@@ -19,11 +19,12 @@ export const createLeadRepository = (db) => ({
     return row;
   },
 
+  /** Without spam, so false requests do not lock out the real owner of a number for long. */
   async countByPhoneSince(phone, since) {
     const [row] = await db
       .select({ total: count() })
       .from(leads)
-      .where(and(eq(leads.phone, phone), gte(leads.createdAt, since)));
+      .where(and(eq(leads.phone, phone), ne(leads.status, 'spam'), gte(leads.createdAt, since)));
     return row.total;
   },
 

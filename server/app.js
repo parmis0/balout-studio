@@ -4,6 +4,7 @@ import rateLimit from '@fastify/rate-limit';
 import { sql } from 'drizzle-orm';
 import Fastify from 'fastify';
 import { adminRoutes } from './admin/routes.js';
+import { createPageData } from './content/page.js';
 import { contentRoutes } from './content/routes.js';
 import { createContentService } from './content/service.js';
 import { leadRoutes } from './leads/routes.js';
@@ -20,7 +21,8 @@ const contentSecurityPolicy = {
     imgSrc: ["'self'", 'blob:', 'data:'],
     styleSrc: ["'self'", "'unsafe-inline'"],
     fontSrc: ["'self'", 'data:'],
-    frameAncestors: ["'none'"],
+    // The home page shows a service page in the cabinet that leads to it (src/sections/spaces.js).
+    frameAncestors: ["'self'"],
     // HTTPS is enforced by the host; this would break the site on plain local addresses.
     upgradeInsecureRequests: null,
   },
@@ -29,7 +31,7 @@ const contentSecurityPolicy = {
 export async function buildApp({
   db,
   content = null,
-  bot = null,
+  bots = null,
   trustProxy = '',
   siteUrl = null,
   logLevel = 'info',
@@ -37,7 +39,13 @@ export async function buildApp({
 }) {
   content ??= await createContentService(db);
   const app = Fastify({
-    logger: { level: logLevel },
+    logger: {
+      level: logLevel,
+      // Without what comes after "?": a search in the panel holds names and phone numbers.
+      serializers: {
+        req: ({ method, url, ip }) => ({ method, url: url.split('?')[0], remoteAddress: ip }),
+      },
+    },
     trustProxy: trustProxy || false,
     bodyLimit: 16 * 1024,
   });
@@ -50,14 +58,17 @@ export async function buildApp({
   await app.register(rateLimit, { global: false });
   await app.register(cookie);
 
-  app.get('/api/health', async () => {
+  // Limited, because each call keeps a database awake that sleeps when idle.
+  const healthLimit = { max: 30, timeWindow: '1 minute' };
+  app.get('/api/health', { config: { rateLimit: healthLimit } }, async () => {
     await db.execute(sql`select 1`);
     return { data: { status: 'ok' } };
   });
-  await app.register(leadRoutes, { prefix: '/api/v1', db, bot });
-  await app.register(contentRoutes, { prefix: '/api/v1', content });
-  await app.register(adminRoutes, { prefix: '/api/v1/admin', db, content });
-  const hasSite = serveSite && (await registerSite(app, { content, siteUrl }));
+  await app.register(leadRoutes, { prefix: '/api/v1', db, bots });
+  const getPageData = createPageData(content, bots);
+  await app.register(contentRoutes, { prefix: '/api/v1', content, getPageData });
+  await app.register(adminRoutes, { prefix: '/api/v1/admin', db, content, bots });
+  const hasSite = serveSite && (await registerSite(app, { content, getPageData, siteUrl }));
   if (!hasSite) app.setNotFoundHandler(handleNotFound);
 
   return app;

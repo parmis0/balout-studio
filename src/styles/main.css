@@ -5,6 +5,7 @@
 @import './base.css';
 @import './layout.css';
 @import './components/buttons.css';
+@import './components/chat-links.css';
 @import './components/cursor.css';
 @import './components/details.css';
 

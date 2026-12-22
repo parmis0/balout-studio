@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import compress from '@fastify/compress';
 import serveStatic from '@fastify/static';
 import { insertSavedContent } from '../shared/content/insert.js';
+import { SERVICE_PAGES } from '../shared/content/service-pages.js';
 import { renderPage } from '../shared/page/render.js';
+import { renderServicePage } from '../shared/page/service.js';
 import { servePage } from './content/page.js';
 import { registerSearchFiles } from './content/search.js';
 import { handleNotFound } from './lib/errors.js';
@@ -22,7 +24,9 @@ function cacheControl(path) {
 async function readPages() {
   try {
     return await Promise.all(
-      ['index.html', 'admin.html', '404.html'].map((file) => readFile(join(root, file), 'utf8')),
+      ['index.html', 'admin.html', '404.html', 'service.html'].map((file) =>
+        readFile(join(root, file), 'utf8'),
+      ),
     );
   } catch (error) {
     if (error.code === 'ENOENT') return null;
@@ -31,21 +35,28 @@ async function readPages() {
 }
 
 /** Serves the built site, so the page and the API share one address. False when it is not built. */
-export async function registerSite(app, { content, siteUrl }) {
+export async function registerSite(app, { content, getPageData, siteUrl }) {
   const pages = await readPages();
   if (!pages) {
     app.log.warn('dist/ is missing or incomplete: only the API is served. Run "npm run build".');
     return false;
   }
-  const [home, admin, notFound] = pages;
+  const [home, admin, notFound, service] = pages;
   await app.register(compress);
   await app.register(serveStatic, {
     root,
     cacheControl: false,
     setHeaders: (reply, path) => reply.header('cache-control', cacheControl(path)),
   });
-  servePage(app, '/', content.getSaved, (saved) => renderPage(home, saved, siteUrl));
-  servePage(app, '/admin', content.getSaved, (saved) => insertSavedContent(admin, saved));
+  servePage(app, '/', getPageData, (saved) => renderPage(home, saved, siteUrl));
+  servePage(app, '/admin', getPageData, (saved) => insertSavedContent(admin, saved));
+  // One page per service, so a search for a wardrobe finds a page about wardrobes.
+  SERVICE_PAGES.forEach(({ slug }, i) =>
+    servePage(app, `/${slug}`, getPageData, (saved) =>
+      renderServicePage(service, saved, siteUrl, i),
+    ),
+  );
+  app.get('/service.html', (request, reply) => reply.redirect(`/${SERVICE_PAGES[0].slug}`, 301));
   // One address per page, so search engines do not see copies.
   app.get('/index.html', (request, reply) => reply.redirect('/', 301));
   app.get('/admin.html', (request, reply) => reply.redirect('/admin', 301));

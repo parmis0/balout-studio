@@ -82,7 +82,6 @@ describe('content', () => {
     assert.equal(site({ phone: '021-88 11 22 33' }).phone, '+982188112233');
     assert.equal(site({ phone: '021-88112233' }).phoneText, '۰۲۱-۸۸۱۱۲۲۳۳');
     assert.equal(site({ phone: '۰۲۱۸۸۱۱۲۲۳۳' }).phone, '+982188112233');
-    assert.equal(site({ whatsapp: '09121112233' }).whatsapp, '989121112233');
   });
 });
 
@@ -108,12 +107,12 @@ describe('editing', () => {
   });
 
   test('names the fields that are wrong and stores nothing', async () => {
-    const business = { ...copy('business'), brand: ' ', whatsapp: '021' };
+    const business = { ...copy('business'), brand: ' ', phone: 'x' };
     business.mapUrl = 'javascript:alert(1)';
     assert.deepEqual(fieldsOf(await save('business', business)).sort(), [
       'brand',
       'mapUrl',
-      'whatsapp',
+      'phone',
     ]);
     const hours = { ...copy('business'), openFrom: 20 };
     assert.deepEqual(fieldsOf(await save('business', hours)), ['openTo']);

@@ -233,6 +233,10 @@ export const createAdminRepository = (db) => ({
     await db.insert(leadEvents).values({ leadId, kind: 'note', text, author });
   },
 
+  async addMessage(leadId, text, author) {
+    await db.insert(leadEvents).values({ leadId, kind: 'message', text, author });
+  },
+
   /** Only notes can be removed; changes of status stay in the history. */
   async removeNote(leadId, noteId) {
     const removed = await db

@@ -76,16 +76,6 @@
   user-select: all;
 }
 
-.done-alt {
-  padding: 10px;
-  font-size: 14px;
-  color: var(--mute);
-}
-
-.done-alt:hover {
-  color: var(--gold);
-}
-
 .done h3 {
   font-size: 22px;
   font-weight: 500;

@@ -3,3 +3,4 @@ public
 package-lock.json
 .data
 server/db/migrations
+.claude

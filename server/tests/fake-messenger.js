@@ -16,6 +16,7 @@ export function createFakeMessenger() {
       return [...queue];
     },
     sendMessage: () => ({ message_id: ++messageId }),
+    forwardMessage: () => ({ message_id: ++messageId }),
   };
 
   async function fetch(url, { body, signal }) {

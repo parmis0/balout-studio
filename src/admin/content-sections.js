@@ -20,7 +20,6 @@ export const CONTENT_SECTIONS = [
     fields: [
       text('brand', 'نام کسب‌وکار'),
       text('phone', 'تلفن', { dir: 'ltr' }),
-      text('whatsapp', 'موبایل واتس‌اپ', { dir: 'ltr', hint: 'مثلاً 09121234567' }),
       text('city', 'شهر'),
       text('address', 'نشانی'),
       text('mapUrl', 'لینک نقشه', {

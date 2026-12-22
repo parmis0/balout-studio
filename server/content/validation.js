@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { findUnknownPlaceholders } from '../../shared/content/build.js';
 import { BUILT_IN_IMAGES } from '../../shared/content/defaults.js';
-import { isMobileNumber, normalizePhone, toLatinDigits } from '../../shared/phone.js';
+import { toLatinDigits } from '../../shared/phone.js';
 import { ApiError } from '../lib/errors.js';
 import { removeControlCharacters } from '../lib/text.js';
 
@@ -51,10 +51,6 @@ const business = z
       (value) => /^\+?\d{3,15}$/.test(toLatinDigits(value).replace(/[\s()-]/g, '')),
       'شماره تلفن را با کد شهر بنویسید.',
     ),
-    whatsapp: z
-      .string({ error: required })
-      .transform(normalizePhone)
-      .refine(isMobileNumber, 'شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.'),
     hours: plain(80),
     openFrom: whole(0, 23),
     openTo: whole(1, 24),

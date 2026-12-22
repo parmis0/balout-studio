@@ -11,9 +11,10 @@ const absolute = (url) => new URL(url, document.baseURI).href;
  * @param {() => object} options.getView size and kind of the screen; workers cannot see it
  * @param {Record<string, string>} options.models addresses of the models
  * @param {(name: string, detail: unknown) => void} options.receive gets the messages of the scene
+ * @param {(error: unknown) => void} [options.onFail] the scene could not start, or stopped working
  * @returns {(name: string, detail?: unknown) => void} sends a message to the scene
  */
-export function runScene(scene, { canvas, getView, models, receive }) {
+export function runScene(scene, { canvas, getView, models, receive, onFail = console.error }) {
   const waiting = []; // messages sent before the scene is there
   let deliver = (...message) => waiting.push(message);
 
@@ -40,10 +41,11 @@ export function runScene(scene, { canvas, getView, models, receive }) {
     let hasStarted = false;
     const giveUp = () => {
       worker.terminate();
-      runHere();
+      runHere().catch(onFail);
     };
-    worker.addEventListener('error', () => {
-      if (!hasStarted) giveUp();
+    worker.addEventListener('error', (event) => {
+      if (hasStarted) onFail(event.message);
+      else giveUp();
     });
     worker.addEventListener('message', ({ data: [name, detail] }) => {
       if (name !== 'boot') {
@@ -62,6 +64,6 @@ export function runScene(scene, { canvas, getView, models, receive }) {
   }
 
   if (canvas.transferControlToOffscreen && typeof Worker === 'function') runInWorker();
-  else runHere();
+  else runHere().catch(onFail);
   return (...message) => deliver(...message);
 }

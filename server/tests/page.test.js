@@ -4,8 +4,10 @@ import { after, before, describe, test } from 'node:test';
 import Fastify from 'fastify';
 import { buildContent } from '../../shared/content/build.js';
 import { DEFAULT_CONTENT } from '../../shared/content/defaults.js';
+import { SERVICE_PAGES } from '../../shared/content/service-pages.js';
 import { insertSavedContent } from '../../shared/content/insert.js';
 import { renderPage } from '../../shared/page/render.js';
+import { renderServicePage } from '../../shared/page/service.js';
 import { MATERIALS } from '../../src/data/materials.js';
 import { loadConfig } from '../config.js';
 import { servePage } from '../content/page.js';
@@ -22,13 +24,42 @@ const realBusiness = {
 };
 
 let template;
+let serviceTemplate;
 before(async () => {
   template = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  serviceTemplate = await readFile(new URL('../../service.html', import.meta.url), 'utf8');
 });
 
 const readGraph = (html) =>
   JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph'];
 const read = (html, pattern) => html.match(pattern)?.[1];
+
+describe('links to the bots', () => {
+  const chats = [
+    { platform: 'telegram', label: 'تلگرام', url: 'https://t.me/balout_bot' },
+    { platform: 'bale', label: 'بله', url: 'https://ble.ir/balout_bot' },
+  ];
+
+  test('are on the page while the bots answer', () => {
+    const html = renderPage(template, { chats });
+    for (const { url, label } of chats) {
+      assert.equal(html.split(`href="${url}"`).length - 1, 2);
+      assert.ok(html.includes(`سؤال در ${label}`));
+    }
+  });
+
+  test('make way for the phone when no bot answers', () => {
+    const html = renderPage(template, {});
+    assert.doesNotMatch(html, /t\.me|ble\.ir/);
+    assert.match(html, /id="askLinks">\s*<p[^>]*>[^<]*<\/p>\s*<a class="btn btn-dark" href="tel:/);
+  });
+
+  test('replaced WhatsApp everywhere', () => {
+    for (const html of [renderPage(template, { chats }), serviceTemplate]) {
+      assert.doesNotMatch(html, /واتس|whatsapp|wa\.me/i);
+    }
+  });
+});
 
 describe('the page without scripts', () => {
   test('holds every text of the panel', () => {
@@ -101,7 +132,10 @@ describe('search engines', () => {
   test('get the facts of a real business, never the sample ones', () => {
     const [website, ...rest] = readGraph(renderPage(template, {}, SITE_URL));
     assert.equal(website['@type'], 'WebSite');
-    assert.deepEqual(rest, []);
+    assert.deepEqual(
+      rest.map((item) => item['@type']),
+      ['FAQPage'],
+    );
 
     const [, business] = readGraph(renderPage(template, { business: realBusiness }, SITE_URL));
     assert.equal(business.telephone, '+982632112233');
@@ -110,6 +144,33 @@ describe('search engines', () => {
     assert.deepEqual([dayOfWeek.length, opens, closes], [6, '09:00', '19:00']);
     assert.ok(!dayOfWeek.includes('Friday'));
     assert.equal(business.makesOffer[0].priceSpecification.minPrice, 300_000_000);
+  });
+
+  test('get the questions of the page as FAQPage', () => {
+    const graph = readGraph(renderPage(template, { business: realBusiness }, SITE_URL));
+    const faq = graph.find((item) => item['@type'] === 'FAQPage');
+    const { FAQ } = buildContent({ business: realBusiness });
+    assert.equal(faq.mainEntity.length, FAQ.length);
+    assert.equal(faq.mainEntity[0].name, FAQ[0].question);
+    assert.equal(faq.mainEntity[0].acceptedAnswer.text, FAQ[0].answer);
+  });
+
+  test('llms.txt holds services and questions, and real contact details only', async () => {
+    for (const [saved, hasContact] of [
+      [{}, false],
+      [{ business: realBusiness }, true],
+    ]) {
+      const site = Fastify();
+      const content = { getContent: () => buildContent(saved), getLastChange: () => null };
+      registerSearchFiles(site, { content, siteUrl: SITE_URL });
+      const reply = await site.inject('/llms.txt');
+      assert.match(reply.headers['content-type'], /text\/plain/);
+      assert.match(reply.body, /^# /);
+      assert.ok(reply.body.includes(buildContent(saved).FAQ[0].question));
+      assert.equal(reply.body.includes('اطلاعات تماس'), hasContact);
+      assert.ok(!reply.body.includes('۰۲۱-۰۰۰۰۰۰۰۰'));
+      await site.close();
+    }
   });
 
   test('without an address nothing points to a wrong one', () => {
@@ -144,6 +205,60 @@ describe('search engines', () => {
     assert.equal(loadConfig({ SITE_URL: 'https://example.com/' }).siteUrl, SITE_URL);
     assert.equal(loadConfig({ SITE_URL: '' }).siteUrl, null);
     assert.throws(() => loadConfig({ SITE_URL: 'example.com' }), /SITE_URL/);
+  });
+});
+
+describe('service pages', () => {
+  test('there is one for every service, and its questions exist', () => {
+    assert.equal(SERVICE_PAGES.length, DEFAULT_CONTENT.spaces.length);
+    const ids = DEFAULT_CONTENT.faq.map(({ id }) => id);
+    for (const { faq } of SERVICE_PAGES)
+      for (const id of faq ?? []) assert.ok(ids.includes(id), id);
+    assert.equal(new Set(SERVICE_PAGES.map(({ slug }) => slug)).size, SERVICE_PAGES.length);
+  });
+
+  test('each has its own title, heading, address and facts', () => {
+    SERVICE_PAGES.forEach(({ slug, keyword }, i) => {
+      const html = renderServicePage(serviceTemplate, { business: realBusiness }, SITE_URL, i);
+      const title = read(html, /<title>(.*?)</);
+      assert.equal(title, `${keyword} سفارشی در کرج | کابینت سرو`);
+      assert.ok(title.length <= 60, title);
+      assert.ok(read(html, /name="description"\s+content="([^"]*)/).length <= 160);
+      assert.equal(html.match(/<h1>/g).length, 1);
+      assert.equal(read(html, /<h1>(.*?)</), `${keyword} سفارشی در کرج`);
+      assert.equal(read(html, /rel="canonical" href="([^"]*)/), `${SITE_URL}/${slug}`);
+      const types = readGraph(html).map((item) => item['@type']);
+      assert.deepEqual(types.slice(0, 4), [
+        'WebSite',
+        'HomeAndConstructionBusiness',
+        'Service',
+        'BreadcrumbList',
+      ]);
+      assert.ok(html.includes('href="tel:+982632112233"'));
+      assert.ok(!html.includes('<!-- service -->'));
+    });
+  });
+
+  test('the sample business gives no prices or provider', () => {
+    const html = renderServicePage(serviceTemplate, {}, SITE_URL, 1);
+    const service = readGraph(html).find((item) => item['@type'] === 'Service');
+    assert.equal(service.offers, undefined);
+    assert.equal(service.provider, undefined);
+  });
+
+  test('the home page links to every one', () => {
+    const html = renderPage(template, {});
+    for (const { slug } of SERVICE_PAGES) assert.ok(html.includes(`href="./${slug}"`), slug);
+  });
+
+  test('are in the sitemap', async () => {
+    const content = { getContent: () => buildContent(), getLastChange: () => null };
+    const site = Fastify();
+    registerSearchFiles(site, { content, siteUrl: SITE_URL });
+    const { body } = await site.inject('/sitemap.xml');
+    for (const { slug } of SERVICE_PAGES)
+      assert.ok(body.includes(`<loc>${SITE_URL}/${slug}</loc>`));
+    await site.close();
   });
 });
 

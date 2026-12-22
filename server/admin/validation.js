@@ -23,6 +23,7 @@ const schemas = {
   id: z.object({ id: z.uuid() }),
   noteId: z.object({ id: z.uuid(), noteId: z.uuid() }),
   status: z.object({ status: z.enum(LEAD_STATUSES) }),
+  message: z.object({ text: cleanText(3000).pipe(z.string().min(1)) }),
   note: z.object({ text: cleanText(2000).pipe(z.string().min(1)) }),
 };
 

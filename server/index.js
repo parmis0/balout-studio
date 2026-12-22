@@ -1,5 +1,5 @@
 import { buildApp } from './app.js';
-import { createBot } from './bot/index.js';
+import { createBots } from './bot/manager.js';
 import { loadConfig } from './config.js';
 import { createContentService } from './content/service.js';
 import { openDatabase } from './db/client.js';
@@ -7,12 +7,16 @@ import { openDatabase } from './db/client.js';
 const config = loadConfig();
 const database = await openDatabase({ url: config.databaseUrl });
 const content = await createContentService(database.db);
-const bot =
-  config.bot && createBot({ db: database.db, getContent: content.getContent, ...config.bot });
+const bots = await createBots({
+  db: database.db,
+  getContent: content.getContent,
+  envBot: config.bot,
+  secretKey: config.secretKey,
+});
 const app = await buildApp({
   db: database.db,
   content,
-  bot,
+  bots,
   trustProxy: config.trustProxy,
   siteUrl: config.siteUrl,
   logLevel: config.logLevel,
@@ -20,7 +24,7 @@ const app = await buildApp({
 });
 
 app.addHook('onClose', async () => {
-  await bot?.stop();
+  await bots.stop();
   await database.close();
 });
 
@@ -33,7 +37,12 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 
 try {
   await app.listen({ host: config.host, port: config.port });
-  bot?.start(app.log);
+  bots.start(app.log);
+  if (config.isProduction && !config.trustProxy) {
+    app.log.warn(
+      'TRUST_PROXY is empty: behind a proxy, all visitors count as one. See docs/deploy.fa.md',
+    );
+  }
 } catch (error) {
   app.log.fatal(error);
   await app.close();

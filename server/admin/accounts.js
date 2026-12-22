@@ -25,6 +25,9 @@ export function createAccounts(repository) {
   }
 
   return {
+    /** Throws unless this is the person's password. */
+    confirm,
+
     async list(me) {
       const accounts = await repository.findAdmins();
       return accounts.map((account) => ({ ...account, isYou: account.id === me.id }));

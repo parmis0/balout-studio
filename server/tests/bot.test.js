@@ -7,6 +7,7 @@ import { buildContent } from '../../shared/content/build.js';
 import { formatNumber } from '../../shared/format.js';
 import { buildApp } from '../app.js';
 import { createBot } from '../bot/index.js';
+import { createBots } from '../bot/manager.js';
 import { createMessages } from '../bot/messages.js';
 import { createTopics } from '../bot/topics.js';
 import { loadConfig } from '../config.js';
@@ -60,7 +61,8 @@ async function storeLead(changes) {
       name: 'سارا',
       phone: '09121234567',
       projectType: 'آشپزخانه',
-      ownerNotifiedAt: new Date(),
+      // Too old to be announced, new enough for the link of the form.
+      createdAt: new Date(Date.now() - 4 * 24 * 3600 * 1000),
       ...changes,
     })
     .returning();
@@ -194,9 +196,14 @@ describe('answers', () => {
     assert.equal(messenger.sentTo(customer).length, 0);
   });
 
-  test('says so when it gets a photo', async () => {
-    await write(customer, undefined, { photo: [{}] });
-    assert.match(messenger.sentTo(customer)[0].text, /فقط نوشته/);
+  test('says so when it cannot read a message', async () => {
+    await write(customer, undefined, { location: {} });
+    assert.match(messenger.sentTo(customer)[0].text, /بنویسید یا تماس/);
+  });
+
+  test('never mentions WhatsApp', () => {
+    const { customer: texts, menuOnly } = createMessages(content, TOPICS);
+    assert.doesNotMatch(JSON.stringify([texts, menuOnly()]), /واتس|whatsapp|wa\.me/i);
   });
 });
 
@@ -265,10 +272,46 @@ describe('questions for the owner', () => {
   });
 });
 
+describe('photos and files', () => {
+  const forwards = () => messenger.calls.filter(({ method }) => method === 'forwardMessage');
+
+  test('go to the owner below the name of the customer, and can be answered', async () => {
+    await write(customer, undefined, { photo: [{}], caption: 'این گوشه', message_id: 55 });
+    const [question] = messenger.sentTo(OWNER);
+    assert.match(question.text, /این گوشه/);
+    assert.deepEqual(forwards()[0].payload, {
+      chat_id: OWNER,
+      from_chat_id: customer,
+      message_id: 55,
+    });
+
+    const photo = messenger.lastMessageId();
+    messenger.clear();
+    await write(OWNER, 'قشنگ است', { reply_to_message: { message_id: photo } });
+    assert.match(messenger.sentTo(customer)[0].text, /قشنگ است/);
+  });
+
+  test('an album is one question', async () => {
+    for (let i = 0; i < 4; i++) {
+      await write(customer, undefined, { photo: [{}], media_group_id: 'a', message_id: 60 + i });
+    }
+    assert.equal(messenger.sentTo(OWNER).length, 1);
+    assert.equal(messenger.sentTo(customer).length, 1);
+    assert.equal(forwards().length, 4);
+  });
+
+  test('are not sent when the owner cannot be told whose they are', async () => {
+    messenger.failNext('sendMessage', { error_code: 403, description: 'Forbidden' });
+    await write(customer, undefined, { photo: [{}] });
+    assert.equal(forwards().length, 0);
+    assert.match(messenger.sentTo(customer)[0].text, /تماس بگیرید/);
+  });
+});
+
 describe('new requests', () => {
   test('are announced once, spam never', async () => {
-    const lead = await storeLead({ ownerNotifiedAt: null });
-    await storeLead({ ownerNotifiedAt: null, status: 'spam' });
+    const lead = await storeLead({ createdAt: new Date() });
+    await storeLead({ createdAt: new Date(), status: 'spam' });
     await Promise.all([bot.notifyOwner(), bot.notifyOwner(), bot.notifyOwner()]);
     assert.equal(messenger.sentTo(OWNER).length, 1);
     assert.match(messenger.sentTo(OWNER)[0].text, new RegExp(lead.trackingCode));
@@ -278,7 +321,7 @@ describe('new requests', () => {
   });
 
   test('stay unannounced when the messenger refuses', async () => {
-    const lead = await storeLead({ ownerNotifiedAt: null });
+    const lead = await storeLead({ createdAt: new Date() });
     messenger.failNext('sendMessage', { error_code: 403, description: 'Forbidden' });
     await bot.notifyOwner();
     assert.equal((await findLead(lead.id)).ownerNotifiedAt, null);
@@ -295,20 +338,27 @@ describe('new requests', () => {
     const idle = newBot({ db });
     t.after(() => idle.stop());
     idle.start();
-    await until(() => lookups === 1);
+    // One question to the database, with another one inside.
+    await until(() => lookups === 2);
     const polls = () => messenger.calls.filter(({ method }) => method === 'getUpdates').length;
     for (let i = 0; i < 2; i++) {
       const before = polls();
       messenger.push({ edited_message: {} });
       await until(() => polls() > before);
     }
-    assert.equal(lookups, 1);
+    assert.equal(lookups, 2);
   });
 
   test('the form gets a link to the bot and the owner a message', async () => {
-    const app = await buildApp({ db: database.db, bot, logLevel: 'silent' });
-    bot.start();
-    await until(() => bot.chatLink('x'));
+    const bots = await createBots({
+      db: database.db,
+      getContent: () => content,
+      envBot: { token: TOKEN, platform: 'telegram', ownerId: OWNER },
+      fetch: messenger.fetch,
+    });
+    const app = await buildApp({ db: database.db, bots, logLevel: 'silent' });
+    bots.start();
+    await until(() => bots.links().length);
     const payload = {
       requestId: randomUUID(),
       name: 'رضا',
@@ -316,7 +366,9 @@ describe('new requests', () => {
       projectType: 'آشپزخانه',
     };
     const response = await app.inject({ method: 'POST', url: '/api/v1/leads', payload });
-    const { chat, trackingCode } = response.json().data;
+    const { chats, trackingCode } = response.json().data;
+    assert.equal(chats.length, 1);
+    const [chat] = chats;
     assert.equal(chat.label, 'تلگرام');
     assert.match(chat.url, /^https:\/\/t\.me\/balout_test_bot\?start=[\w-]{22}$/);
     await until(() => messenger.sentTo(OWNER).length);
@@ -326,14 +378,39 @@ describe('new requests', () => {
     await until(() => messenger.sentTo(customer).length === 2);
     assert.match(messenger.sentTo(customer)[0].text, new RegExp(trackingCode));
 
-    await bot.stop();
-    assert.equal(bot.chatLink('x'), null);
+    await bots.stop();
+    assert.deepEqual(bots.links('x'), []);
     await app.close();
     assert.equal(messenger.sentTo(customer).length, 2);
   });
 });
 
 describe('connection', () => {
+  test('starts even when the messenger refuses the list of commands', async () => {
+    for (const method of ['deleteWebhook', 'setMyCommands']) {
+      messenger.failNext(method, { error_code: 400, description: 'Bad Request' });
+    }
+    bot.start();
+    await until(() => bot.getStatus().state === 'online');
+    await bot.stop();
+  });
+
+  test('says when the token is used on another server or no longer valid', async () => {
+    messenger.failNext('getUpdates', { error_code: 409, description: 'Conflict' });
+    bot.start();
+    await until(() => bot.getStatus().state === 'conflict');
+    // The messenger keeps what customers write, so the link stays for a while.
+    assert.ok(bot.chatLink());
+    await bot.stop();
+
+    const closed = newBot();
+    messenger.failNext('getMe', { error_code: 401, description: 'Unauthorized' });
+    closed.start();
+    await until(() => closed.getStatus().state === 'rejected');
+    assert.equal(closed.chatLink(), null);
+    await closed.stop();
+  });
+
   test('waits and repeats after too many requests', async () => {
     messenger.failNext('sendMessage', {
       error_code: 429,
@@ -359,6 +436,7 @@ describe('connection', () => {
     bale.start();
     await until(() => bale.chatLink('x'));
     assert.deepEqual(bale.chatLink('abc'), {
+      platform: 'bale',
       label: 'بله',
       url: 'https://ble.ir/balout_test_bot?start=abc',
     });

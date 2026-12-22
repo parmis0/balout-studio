@@ -1,4 +1,5 @@
 import { createMessages, owner } from './messages.js';
+import { chatKey as makeChatKey } from './platforms.js';
 import { createRateLimit } from './rate-limit.js';
 import { shorten } from './text.js';
 import { createTopics, smallTalk } from './topics.js';
@@ -9,6 +10,11 @@ const MAX_QUESTIONS_PER_DAY = 15;
 const MAX_MESSAGES_PER_MINUTE = 20;
 // Leaves room for the customer's details within the 4096 characters of one message.
 const MAX_QUESTION_LENGTH = 3000;
+const MEDIA = ['photo', 'video', 'document', 'voice', 'audio', 'animation'];
+const MAX_REMEMBERED_ALBUMS = 500;
+
+/** Start of the secret in the link that makes somebody the owner; made in the admin panel. */
+export const OWNER_CODE = 'owner_';
 
 /** What the bot knows and says. Made again only after the content was changed in the admin panel. */
 function createPhrasebook(getContent) {
@@ -24,20 +30,17 @@ function createPhrasebook(getContent) {
   };
 }
 
-/** Decides what to answer. Works on one update at a time and only in private chats. */
-export function createConversation({
-  api,
-  repository,
-  platform,
-  ownerId,
-  ownerKey,
-  getContent,
-  log,
-}) {
+/**
+ * Decides what to answer. Works on one update at a time and only in private chats.
+ * `boss` is the owner's conversation, { id, key }; it changes when another owner is connected.
+ * `hub` reaches the bots on other messengers, see manager.js.
+ */
+export function createConversation({ api, repository, platform, boss, hub, getContent, log }) {
   const getPhrases = createPhrasebook(getContent);
   const checkRate = createRateLimit(MAX_MESSAGES_PER_MINUTE);
-  const chatKey = (id) => `${platform}:${id}`;
-  const chatIdOf = (key) => Number(key.slice(key.indexOf(':') + 1));
+  const chatKey = (id) => makeChatKey(platform, id);
+  // The last album of a conversation: its photos arrive one by one but are one question.
+  const albums = new Map();
 
   const send = (chatId, text, keyboard) =>
     api.call('sendMessage', {
@@ -66,6 +69,10 @@ export function createConversation({
   /* ---------- customer ---------- */
 
   async function start(chatId, code) {
+    if (code?.startsWith(OWNER_CODE)) {
+      await send(chatId, (await hub.claimOwner(code, chatId)) ? owner.connected : owner.oldLink);
+      return;
+    }
     const { customer, menuKeyboard } = getPhrases();
     const key = chatKey(chatId);
     const linked =
@@ -76,34 +83,75 @@ export function createConversation({
     await send(chatId, customer.menu, menuKeyboard(Boolean(lead)));
   }
 
+  /** Returns where the owner got the message; null when no owner is connected on any messenger. */
+  async function tellOwner(text) {
+    if (!boss.id) return hub.tellOwnerElsewhere(text);
+    const sent = await send(boss.id, text);
+    return { ownerChatId: boss.key, messageId: sent.message_id };
+  }
+
+  /** Sends a question to the owner. Returns whether it arrived; the customer is told either way. */
   async function forwardQuestion(chatId, sender, lead, text) {
-    const { customer, contactKeyboard } = getPhrases();
+    const { customer, menuOnly } = getPhrases();
     const key = chatKey(chatId);
     await repository.saveChat(key, { awaitingQuestion: false, lastQuestion: null });
-    if (!ownerId) return send(chatId, customer.cannotForward, contactKeyboard());
 
     const since = new Date(Date.now() - DAY);
     if ((await repository.countQuestionsSince(key, since)) >= MAX_QUESTIONS_PER_DAY) {
-      return send(chatId, customer.tooManyQuestions, contactKeyboard());
+      await send(chatId, customer.tooManyQuestions, menuOnly());
+      return false;
     }
 
     const name = [sender?.first_name, sender?.last_name].filter(Boolean).join(' ') || 'ناشناس';
     const question = shorten(text, MAX_QUESTION_LENGTH);
-    let sent;
+    let place = null;
     try {
-      sent = await send(ownerId, owner.question(lead, name, question));
+      place = await tellOwner(owner.question(lead, name, question, platform));
     } catch (error) {
       log.error({ reason: error.message }, 'Could not forward a question to the owner');
-      return send(chatId, customer.cannotForward, contactKeyboard());
+    }
+    if (!place) {
+      await send(chatId, customer.cannotForward, menuOnly());
+      return false;
     }
     await repository.saveOwnerMessage({
-      ownerChatId: ownerKey,
-      messageId: sent.message_id,
+      ...place,
       kind: 'question',
       chatId: key,
       leadId: lead?.id,
     });
-    return send(chatId, customer.forwarded);
+    await send(chatId, customer.forwarded);
+    return true;
+  }
+
+  /** Photos, voices and files go to the owner as they are, below a message that says whose they are. */
+  async function forwardMedia(message) {
+    const { customer, menuOnly } = getPhrases();
+    const { chat, from, caption, message_id: messageId, media_group_id: album } = message;
+    if (chat.id === boss.id) return send(chat.id, owner.howToReply);
+    // A file stays within one messenger, so the owner has to be here too.
+    if (!boss.id) return send(chat.id, customer.onlyText, menuOnly());
+
+    const key = chatKey(chat.id);
+    const { lead } = await repository.findChat(key);
+    if (!album || albums.get(chat.id) !== album) {
+      const text = [owner.mediaFollows, caption].filter(Boolean).join('\n');
+      if (!(await forwardQuestion(chat.id, from, lead, text))) return undefined;
+      if (albums.size >= MAX_REMEMBERED_ALBUMS) albums.clear();
+      if (album) albums.set(chat.id, album);
+    }
+    const sent = await api.call('forwardMessage', {
+      chat_id: boss.id,
+      from_chat_id: chat.id,
+      message_id: messageId,
+    });
+    return repository.saveOwnerMessage({
+      ownerChatId: boss.key,
+      messageId: sent.message_id,
+      kind: 'media',
+      chatId: key,
+      leadId: lead?.id,
+    });
   }
 
   async function answerText(message) {
@@ -123,7 +171,7 @@ export function createConversation({
     const talk = smallTalk(text);
     if (talk === 'thanks') return send(chat.id, customer.thanks);
     if (talk === 'greeting') return send(chat.id, customer.menu, menuKeyboard(Boolean(state.lead)));
-    if (chat.id === ownerId) return send(chat.id, owner.howToReply);
+    if (chat.id === boss.id) return send(chat.id, owner.howToReply);
     return forwardQuestion(chat.id, from, state.lead, text);
   }
 
@@ -132,8 +180,8 @@ export function createConversation({
   /** Returns false when the message is not a reply to a customer's question or request. */
   async function answerCustomer(message) {
     const repliedTo = message.reply_to_message?.message_id;
-    if (message.chat.id !== ownerId || !repliedTo) return false;
-    const recipient = await repository.findRecipient(ownerKey, repliedTo);
+    if (message.chat.id !== boss.id || !repliedTo) return false;
+    const recipient = await repository.findRecipient(boss.key, repliedTo);
     if (!recipient) return false;
 
     let result = owner.delivered;
@@ -141,24 +189,26 @@ export function createConversation({
     else if (!recipient.chatId) result = owner.notInBot(recipient.phone);
     else {
       try {
-        await send(chatIdOf(recipient.chatId), getPhrases().customer.ownerAnswer(message.text));
+        // The customer may be on the other messenger.
+        await hub.deliver(recipient.chatId, getPhrases().customer.ownerAnswer(message.text));
       } catch (error) {
         log.warn({ reason: error.message }, 'Could not deliver an answer of the owner');
         result = owner.blocked(recipient.phone);
       }
     }
-    await send(ownerId, result);
+    await send(boss.id, result);
     return true;
   }
 
   /* ---------- updates ---------- */
 
   async function handleMessage(message) {
-    const { customer, menuKeyboard, contactKeyboard } = getPhrases();
+    const { customer, menuKeyboard, menuOnly } = getPhrases();
     if (await answerCustomer(message)) return;
     const { chat, text } = message;
     if (!text) {
-      await send(chat.id, customer.onlyText, contactKeyboard());
+      if (MEDIA.some((kind) => message[kind])) await forwardMedia(message);
+      else await send(chat.id, customer.onlyText, menuOnly());
       return;
     }
 

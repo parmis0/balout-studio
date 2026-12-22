@@ -11,7 +11,7 @@ const DAYS = {
   Thu: 'Thursday',
   Fri: 'Friday',
 };
-const RIALS_PER_MILLION_TOMAN = 10_000_000;
+export const RIALS_PER_MILLION_TOMAN = 10_000_000;
 const hour = (value) => (value === 24 ? '23:59' : `${String(value).padStart(2, '0')}:00`);
 
 /** Data inside a script element; "<" could end the element early. */
@@ -27,7 +27,7 @@ function shareImage({ GALLERY }, siteUrl) {
 }
 
 /** The sample address and phone number must not reach Google as facts about a real business. */
-const isRealBusiness = ({ SITE }) =>
+export const isRealBusiness = ({ SITE }) =>
   SITE.address !== DEFAULT_CONTENT.business.address &&
   SITE.phoneText !== DEFAULT_CONTENT.business.phone;
 
@@ -71,8 +71,24 @@ function businessData(content, siteUrl) {
   };
 }
 
-/** Facts for search engines, see https://schema.org. */
-export const structuredData = (content, siteUrl) => ({
+/** The questions of a page, so search engines and AI answers can quote them word for word. */
+export const faqData = (questions, pageUrl) => ({
+  '@type': 'FAQPage',
+  '@id': `${pageUrl}#faq`,
+  inLanguage: 'fa-IR',
+  mainEntity: questions.map(({ question, answer }) => ({
+    '@type': 'Question',
+    name: question,
+    acceptedAnswer: { '@type': 'Answer', text: answer },
+  })),
+});
+
+/** Facts for search engines, see https://schema.org. `items` are the facts of one page. */
+export const structuredData = (
+  content,
+  siteUrl,
+  items = [faqData(content.FAQ, `${siteUrl}/`)],
+) => ({
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -84,32 +100,38 @@ export const structuredData = (content, siteUrl) => ({
       inLanguage: 'fa-IR',
     },
     ...(isRealBusiness(content) ? [businessData(content, siteUrl)] : []),
+    ...items,
   ],
 });
 
-/** Tags for search engines and link previews. Most need the full address of the site. */
-export function headTags(content, siteUrl) {
+/**
+ * Tags for search engines and link previews. Most need the full address of the site. `page` is the
+ * home page unless it says otherwise: its path, title, description and `data(url)`, its own facts.
+ */
+export function headTags(content, siteUrl, page = {}) {
   const { SITE, SEO } = content;
+  const { path = '/', title = SEO.title, description = SEO.description, data } = page;
   const property = (name, value) => `<meta property="${name}" content="${escapeHtml(value)}" />`;
   const tags = [
     property('og:type', 'website'),
     property('og:locale', 'fa_IR'),
     property('og:site_name', SITE.brand),
-    property('og:title', SEO.title),
-    property('og:description', SEO.description),
+    property('og:title', title),
+    property('og:description', description),
   ];
   if (siteUrl) {
     const image = shareImage(content, siteUrl);
+    const url = siteUrl + path;
     tags.push(
-      `<link rel="canonical" href="${siteUrl}/" />`,
-      property('og:url', `${siteUrl}/`),
+      `<link rel="canonical" href="${escapeHtml(url)}" />`,
+      property('og:url', url),
       property('og:image', image.url),
       property('og:image:alt', image.alt),
       ...(image.width
         ? [property('og:image:width', image.width), property('og:image:height', image.height)]
         : []),
       '<meta name="twitter:card" content="summary_large_image" />',
-      `<script type="application/ld+json">${safeJson(structuredData(content, siteUrl))}</script>`,
+      `<script type="application/ld+json">${safeJson(structuredData(content, siteUrl, data?.(url)))}</script>`,
     );
   }
   return tags.join('\n    ');

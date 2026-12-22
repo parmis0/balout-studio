@@ -1,5 +1,5 @@
-import { whatsappUrl } from '../../shared/whatsapp.js';
 import { MATERIALS } from '../../src/data/materials.js';
+import { PLATFORMS } from './platforms.js';
 import { shorten } from './text.js';
 
 /* Everything the bot writes, as plain text: names and questions come from strangers. */
@@ -36,7 +36,6 @@ const HUMAN_ROW = [button('مشاوره با کارشناس', 'human')];
 /** Buttons and texts for the customer. Takes the result of `buildContent` and the topics made from it. */
 export function createMessages({ SITE }, topics) {
   const CALL_US = `تلفن ${SITE.phoneText} (${SITE.hours})`;
-  const WHATSAPP_ROW = [{ text: 'واتس‌اپ', url: whatsappUrl(SITE.whatsapp) }];
 
   const menuKeyboard = (hasLead) =>
     keyboard([
@@ -64,7 +63,7 @@ export function createMessages({ SITE }, topics) {
       [button('فهرست سؤال‌ها', 'menu')],
     ]);
 
-  const contactKeyboard = () => keyboard([WHATSAPP_ROW, [button('فهرست سؤال‌ها', 'menu')]]);
+  const menuOnly = () => keyboard([[button('فهرست سؤال‌ها', 'menu')]]);
 
   const customer = {
     greeting: (lead) =>
@@ -87,13 +86,13 @@ export function createMessages({ SITE }, topics) {
     cannotForward: `این سؤال را کارشناس ما باید پاسخ دهد، ولی الان ارجاع آن ممکن نشد. لطفاً تماس بگیرید:\n${CALL_US}`,
     tooManyQuestions: `امروز سؤال‌های زیادی فرستاده‌اید. برای جواب سریع‌تر تماس بگیرید:\n${CALL_US}`,
     slowDown: 'پیام‌ها خیلی پشت سر هم می‌آیند؛ یک دقیقه دیگر ادامه دهید.',
-    onlyText: 'فعلاً فقط نوشته را می‌خوانم. عکس یا صدا را در واتس‌اپ بفرستید.',
+    onlyText: `این نوع پیام را نمی‌توانم بخوانم. لطفاً سؤالتان را بنویسید یا تماس بگیرید:\n${CALL_US}`,
     thanks: 'خواهش می‌کنم! هر سؤال دیگری بود، همین‌جا بپرسید.',
     failed: `مشکلی پیش آمد. دوباره امتحان کنید یا تماس بگیرید:\n${CALL_US}`,
     ownerAnswer: (text) => shorten(`پاسخ کارشناس ${SITE.brand}:\n${text}`, 4096),
   };
 
-  return { menuKeyboard, topicKeyboard, answerKeyboard, contactKeyboard, customer };
+  return { menuKeyboard, topicKeyboard, answerKeyboard, menuOnly, customer };
 }
 
 /* ---------- to the owner ---------- */
@@ -113,9 +112,9 @@ export const owner = {
       ])}`,
       4096,
     ),
-  question: (lead, senderName, text) =>
+  question: (lead, senderName, text, platform) =>
     shorten(
-      `سؤال مشتری\n${
+      `سؤال مشتری از ${PLATFORMS[platform].label}\n${
         lead
           ? facts([
               ['نام', lead.name],
@@ -130,6 +129,11 @@ export const owner = {
   notInBot: (phone) => `مشتری هنوز ربات را باز نکرده است. با او تماس بگیرید: ${phone}`,
   blocked: (phone) =>
     `پیام نرسید؛ شاید مشتری ربات را بسته باشد.${phone ? ` تماس بگیرید: ${phone}` : ''}`,
+  mediaFollows: '(عکس یا فایل مشتری در پیام بعدی است)',
+  connected:
+    'وصل شد. از این به بعد درخواست‌های سایت و سؤال مشتری‌ها همین‌جا می‌آید.\nبرای جواب دادن، روی پیام مشتری Reply بزنید و بنویسید.',
+  oldLink: 'این لینک قدیمی شده است. در پنل سایت، بخش «ربات‌ها»، لینک تازه بگیرید.',
+  test: 'این یک پیام آزمایشی از پنل سایت است. اتصال درست کار می‌کند.',
   onlyText: 'فقط نوشته را می‌توانم برای مشتری بفرستم.',
   howToReply: 'برای جواب دادن به مشتری، روی پیام سؤال او Reply بزنید و جواب را بنویسید.',
 };

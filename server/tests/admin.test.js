@@ -87,6 +87,30 @@ describe('signing in', () => {
     );
   });
 
+  test('in production the cookie needs HTTPS, even when the proxy is not set up', async (t) => {
+    const before = process.env.NODE_ENV;
+    t.after(() => {
+      if (before === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = before;
+    });
+    process.env.NODE_ENV = 'production';
+    assert.match((await signIn()).header, /Secure/);
+  });
+
+  test('what is searched for never reaches the log', async (t) => {
+    const written = t.mock.method(process.stdout, 'write', () => true);
+    const logging = await buildApp({ db: database.db });
+    let output;
+    try {
+      await logging.inject({ url: '/api/v1/admin/leads?q=09121234567' });
+      await logging.close();
+    } finally {
+      output = written.mock.calls.map(({ arguments: [text] }) => String(text)).join('');
+      written.mock.restore();
+    }
+    assert.doesNotMatch(output, /09121234567/);
+  });
+
   test('a wrong name and a wrong password get the same answer', async () => {
     const wrongName = (await signIn({ ...ACCOUNT, username: 'nobody' })).response;
     const wrongPassword = (await signIn({ ...ACCOUNT, password: 'wrong' })).response;
@@ -274,9 +298,9 @@ describe('accounts', () => {
     for (const username of ['guessed', 'nobody-here']) {
       if (username === 'guessed') await add(username);
       const wrong = { username, password: 'wrong' };
-      const answers = await Promise.all(Array.from({ length: 21 }, () => signIn(wrong)));
+      const answers = await Promise.all(Array.from({ length: 201 }, () => signIn(wrong)));
       const codes = answers.map(({ response }) => response.statusCode);
-      assert.equal(codes.filter((code) => code === 401).length, 20);
+      assert.equal(codes.filter((code) => code === 401).length, 200);
       assert.equal((await signIn({ ...ACCOUNT, username })).response.statusCode, 429);
     }
     const open = cookie;

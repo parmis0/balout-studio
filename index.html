@@ -142,7 +142,12 @@
           />
           <source media="(min-aspect-ratio: 1)" srcset="/assets/img/hero-first-wide.webp" />
           <source srcset="/assets/img/hero-first.avif" type="image/avif" />
-          <img id="heroPicture" src="/assets/img/hero-first.webp" alt="" fetchpriority="high" />
+          <img
+            id="heroPicture"
+            src="/assets/img/hero-first.webp"
+            alt="آشپزخانه سفارشی با کابینت بلوط و سفید"
+            fetchpriority="high"
+          />
         </picture>
         <canvas
           id="gl"
@@ -519,16 +524,7 @@
         <div class="wrap two">
           <div class="sec-head">
             <h2 data-motion-text="lines">سؤال‌هایی که<br />معمولاً می‌پرسند</h2>
-            <p class="muted">جواب سؤالتان نیست؟ در واتس‌اپ بپرسید؛ معمولاً همان روز جواب می‌دهیم.</p>
-            <a
-              class="btn btn-dark"
-              data-site="wa"
-              href="#"
-              target="_blank"
-              rel="noopener"
-              data-magnetic
-              >سؤال در واتس‌اپ</a
-            >
+            <div class="ask" id="askLinks"></div>
           </div>
           <div class="details faq" id="faqList"></div>
         </div>
@@ -552,11 +548,9 @@
             سه‌بعدی رایگان است.
           </p>
           <div class="call-links">
-            <a data-site="wa" href="#" target="_blank" rel="noopener"
-              ><small>بیشتر مشتری‌ها از اینجا شروع می‌کنند</small>پیام در واتس‌اپ</a
-            >
+            <span class="call-chats" id="contactChats"></span>
             <a data-site="map" href="#" target="_blank" rel="noopener"
-              ><small data-site="address">تهران، ...</small>مسیریابی تا شوروم</a
+              ><small data-site="address">تهران، ...</small>مسیریابی تا ما</a
             >
           </div>
           <form class="sform" id="form" novalidate>
@@ -624,8 +618,9 @@
         </div>
         <nav aria-label="لینک‌های فوتر">
           <p class="f-h">خدمات</p>
-          <a href="#spaces">آشپزخانه</a><a href="#spaces">کمد دیواری</a><a href="#spaces">روشویی</a
-          ><a href="#spaces">تی‌وی‌وال</a>
+          <a href="./kitchen-cabinet">کابینت آشپزخانه</a><a href="./wardrobe">کمد دیواری</a
+          ><a href="./bathroom-vanity">کابینت روشویی</a><a href="./tv-wall">تی‌وی‌وال</a
+          ><a href="./under-stairs-storage">کمد زیرپله</a><a href="./kids-room">اتاق کودک</a>
         </nav>
         <nav aria-label="راهنما">
           <p class="f-h">راهنما</p>

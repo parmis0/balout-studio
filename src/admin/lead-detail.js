@@ -1,4 +1,3 @@
-import { SITE } from '../content.js';
 import { confirmButton } from './confirm-button.js';
 import { el } from './el.js';
 import { formatWhen, STATUS_LABELS } from './format.js';
@@ -8,10 +7,7 @@ import { routeLink } from './route.js';
 const PATH = ['new', 'contacted', 'visit', 'contract'];
 const ENDINGS = ['lost', 'spam'];
 
-const whatsappTo = ({ phone, name }) =>
-  `https://wa.me/98${phone.slice(1)}?text=${encodeURIComponent(
-    `سلام ${name} عزیز، از ${SITE.brand} پیام می‌دهم.`,
-  )}`;
+const HISTORY_LABELS = { message: 'پیام به مشتری در ' };
 
 /**
  * `onChange(method, path, data)` calls the API below /admin/leads/<id>, shows the answer and returns
@@ -67,7 +63,13 @@ export function createLeadDetail({ onChange }) {
     el(
       'li',
       { class: `is-${event.kind}` },
-      el('p', {}, event.kind === 'status' ? `وضعیت شد: ${STATUS_LABELS[event.text]}` : event.text),
+      el(
+        'p',
+        {},
+        event.kind === 'status'
+          ? `وضعیت شد: ${STATUS_LABELS[event.text]}`
+          : `${HISTORY_LABELS[event.kind] ?? ''}${event.text}`,
+      ),
       el(
         'small',
         {},
@@ -78,17 +80,19 @@ export function createLeadDetail({ onChange }) {
       ),
     );
 
-  function noteForm(lead) {
+  /** A text field with a button. What was typed is kept until it was sent. */
+  function writeForm(lead, { path, label, placeholder, maxlength, button }) {
+    const key = lead.id + path;
     const field = el('textarea', {
-      'aria-label': 'یادداشت تازه',
-      placeholder: 'مثلاً: پنجشنبه ساعت ۱۰ بازدید',
+      'aria-label': label,
+      placeholder,
       rows: '2',
-      maxlength: '2000',
+      maxlength,
       required: true,
-      value: drafts.get(lead.id) ?? '',
-      onInput: () => drafts.set(lead.id, field.value),
+      value: drafts.get(key) ?? '',
+      onInput: () => drafts.set(key, field.value),
     });
-    const submit = el('button', { class: 'btn btn-dark sm', type: 'submit' }, 'ثبت یادداشت');
+    const submit = el('button', { class: 'btn btn-dark sm', type: 'submit' }, button);
 
     async function handleSubmit(event) {
       event.preventDefault();
@@ -96,13 +100,43 @@ export function createLeadDetail({ onChange }) {
       if (!text || submit.disabled) return;
       submit.disabled = true;
       // The answer draws the form again, so the draft has to be gone before it arrives.
-      drafts.delete(lead.id);
-      if (await onChange('POST', '/notes', { text })) return;
-      drafts.set(lead.id, field.value);
+      drafts.delete(key);
+      if (await onChange('POST', path, { text })) return;
+      drafts.set(key, field.value);
       submit.disabled = false;
     }
     return el('form', { class: 'note-form', onSubmit: handleSubmit }, field, submit);
   }
+
+  const noteForm = (lead) =>
+    writeForm(lead, {
+      path: '/notes',
+      label: 'یادداشت تازه',
+      placeholder: 'مثلاً: پنجشنبه ساعت ۱۰ بازدید',
+      maxlength: '2000',
+      button: 'ثبت یادداشت',
+    });
+
+  /** Writing through the bot; a messenger only allows it once the customer has opened the bot. */
+  const messageSection = (lead) =>
+    el(
+      'section',
+      { class: 'history' },
+      el('h2', {}, 'پیام به مشتری'),
+      lead.messengers.length
+        ? writeForm(lead, {
+            path: '/messages',
+            label: 'پیام به مشتری',
+            placeholder: 'مشتری این پیام را در ربات می‌گیرد',
+            maxlength: '3000',
+            button: `فرستادن در ${lead.messengers[0]}`,
+          })
+        : el(
+            'p',
+            { class: 'hint' },
+            'این مشتری هنوز ربات را باز نکرده است. هر وقت باز کند، از همین‌جا می‌توانید به او پیام بدهید.',
+          ),
+    );
 
   return {
     view,
@@ -124,15 +158,12 @@ export function createLeadDetail({ onChange }) {
             'p',
             { class: 'reach' },
             el('a', { class: 'btn btn-gold', href: `tel:${lead.phone}`, dir: 'ltr' }, lead.phone),
-            el(
-              'a',
-              { class: 'btn btn-line', href: whatsappTo(lead), target: '_blank', rel: 'noopener' },
-              'واتس‌اپ',
-            ),
+            el('a', { class: 'btn btn-line', href: `sms:${lead.phone}` }, 'پیامک'),
           ),
         ),
         statusControl(lead),
         facts(lead),
+        messageSection(lead),
         el(
           'section',
           { class: 'history' },

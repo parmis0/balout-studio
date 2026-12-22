@@ -7,13 +7,13 @@ import { siteLinks, siteTexts } from './site-data.js';
 import { LISTS } from './templates.js';
 
 /** Replaces what a pattern finds; a page that lost the place is an error, not a silent gap. */
-function replace(html, pattern, replacer) {
+export function replace(html, pattern, replacer) {
   let found = false;
   const result = html.replace(pattern, (...match) => {
     found = true;
     return replacer(...match);
   });
-  if (!found) throw new Error(`index.html has no place for ${pattern}`);
+  if (!found) throw new Error(`the page has no place for ${pattern}`);
   return result;
 }
 
@@ -26,6 +26,26 @@ function fillElements(html, attribute, values) {
   );
 }
 
+/** Fills the links and texts with `data-site`: phone, brand, address. Shared by every page. */
+export function fillSite(html, content) {
+  for (const [key, url] of Object.entries(siteLinks(content))) {
+    html = html.replace(new RegExp(`<a\\b[^>]*\\bdata-site="${key}"[^>]*>`, 'g'), (tag) =>
+      tag.replace(/href="[^"]*"/, () => `href="${escapeHtml(url)}"`),
+    );
+  }
+  return fillElements(html, 'data-site', siteTexts(content));
+}
+
+/** Writes the title and the description of a page. */
+export function fillTitle(html, title, description) {
+  html = replace(html, /<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
+  return replace(
+    html,
+    /(<meta\s+name="description"\s+content=")[^"]*/,
+    (match, start) => start + escapeHtml(description),
+  );
+}
+
 /**
  * Writes the content into index.html: texts, lists, tags for search engines, and the saved part as
  * data for the scripts. `siteUrl` is the public address, for example https://example.com.
@@ -34,21 +54,10 @@ export function renderPage(html, saved, siteUrl = null) {
   const content = buildContent(saved);
   const { SITE, SEO, GALLERY } = content;
 
-  html = replace(html, /<title>[^<]*<\/title>/, () => `<title>${escapeHtml(SEO.title)}</title>`);
-  html = replace(
-    html,
-    /(<meta\s+name="description"\s+content=")[^"]*/,
-    (match, start) => start + escapeHtml(SEO.description),
-  );
+  html = fillTitle(html, SEO.title, SEO.description);
   html = replace(html, PLACE, () => `${headTags(content, siteUrl)}\n    ${PLACE}`);
 
-  const links = siteLinks(content);
-  for (const [key, url] of Object.entries(links)) {
-    html = html.replace(new RegExp(`<a\\b[^>]*\\bdata-site="${key}"[^>]*>`, 'g'), (tag) =>
-      tag.replace(/href="[^"]*"/, () => `href="${escapeHtml(url)}"`),
-    );
-  }
-  html = fillElements(html, 'data-site', siteTexts(content));
+  html = fillSite(html, content);
   const { title, size, level, duration, place } = GALLERY;
   const facts = Object.entries({ title, size, level, duration, place }).map(([key, value]) => [
     key,

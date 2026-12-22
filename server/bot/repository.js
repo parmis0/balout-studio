@@ -1,7 +1,25 @@
-import { and, asc, count, eq, gte, isNull, ne } from 'drizzle-orm';
-import { botChats, leads, ownerMessages } from '../db/schema.js';
+import { and, asc, count, desc, eq, gte, ne, notExists } from 'drizzle-orm';
+import { bots, botChats, leads, ownerMessages } from '../db/schema.js';
 
 export const createBotRepository = (db) => ({
+  /* ---------- connected bots ---------- */
+
+  findBots: () => db.select().from(bots),
+
+  async saveBot(platform, changes) {
+    const values = { ...changes, updatedAt: new Date() };
+    await db
+      .insert(bots)
+      .values({ platform, ...values })
+      .onConflictDoUpdate({ target: bots.platform, set: values });
+  },
+
+  async removeBot(platform) {
+    await db.delete(bots).where(eq(bots.platform, platform));
+  },
+
+  /* ---------- conversations ---------- */
+
   /** The conversation and its request: { awaitingQuestion, lastQuestion, lead }. */
   async findChat(id) {
     const [row] = await db
@@ -38,16 +56,33 @@ export const createBotRepository = (db) => ({
     });
   },
 
-  findLeadsToAnnounce(createdSince, limit) {
+  /** Conversations that belong to a request, the one used last first. */
+  async findChatsOfLead(leadId) {
+    const rows = await db
+      .select({ id: botChats.id })
+      .from(botChats)
+      .where(eq(botChats.leadId, leadId))
+      .orderBy(desc(botChats.updatedAt));
+    return rows.map(({ id }) => id);
+  },
+
+  /** Requests this owner has not heard of yet; every messenger has an owner of its own. */
+  findLeadsToAnnounce(ownerChatId, createdSince, limit) {
+    const announced = db
+      .select({ id: ownerMessages.leadId })
+      .from(ownerMessages)
+      .where(
+        and(
+          eq(ownerMessages.leadId, leads.id),
+          eq(ownerMessages.ownerChatId, ownerChatId),
+          eq(ownerMessages.kind, 'lead'),
+        ),
+      );
     return db
       .select()
       .from(leads)
       .where(
-        and(
-          isNull(leads.ownerNotifiedAt),
-          ne(leads.status, 'spam'),
-          gte(leads.createdAt, createdSince),
-        ),
+        and(ne(leads.status, 'spam'), gte(leads.createdAt, createdSince), notExists(announced)),
       )
       .orderBy(asc(leads.createdAt))
       .limit(limit);
@@ -57,8 +92,16 @@ export const createBotRepository = (db) => ({
     await db.update(leads).set({ ownerNotifiedAt: new Date() }).where(eq(leads.id, leadId));
   },
 
-  async saveOwnerMessage(message) {
-    await db.insert(ownerMessages).values(message).onConflictDoNothing();
+  /** A number that is used again belongs to the newest message, or an answer would reach the wrong customer. */
+  async saveOwnerMessage({ ownerChatId, messageId, kind, chatId = null, leadId = null }) {
+    const values = { kind, chatId, leadId, createdAt: new Date() };
+    await db
+      .insert(ownerMessages)
+      .values({ ownerChatId, messageId, ...values })
+      .onConflictDoUpdate({
+        target: [ownerMessages.ownerChatId, ownerMessages.messageId],
+        set: values,
+      });
   },
 
   /** Where an answer of the owner has to go; `chatId` is null until the customer opens the bot. */
@@ -74,7 +117,9 @@ export const createBotRepository = (db) => ({
     const [chat] = await db
       .select({ id: botChats.id })
       .from(botChats)
-      .where(eq(botChats.leadId, message.leadId));
+      .where(eq(botChats.leadId, message.leadId))
+      .orderBy(desc(botChats.updatedAt))
+      .limit(1);
     return { ...message, chatId: chat?.id ?? null };
   },
 
@@ -82,7 +127,13 @@ export const createBotRepository = (db) => ({
     const [row] = await db
       .select({ total: count() })
       .from(ownerMessages)
-      .where(and(eq(ownerMessages.chatId, chatId), gte(ownerMessages.createdAt, since)));
+      .where(
+        and(
+          eq(ownerMessages.chatId, chatId),
+          eq(ownerMessages.kind, 'question'),
+          gte(ownerMessages.createdAt, since),
+        ),
+      );
     return row.total;
   },
 });

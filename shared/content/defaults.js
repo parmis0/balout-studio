@@ -9,7 +9,6 @@ export const DEFAULT_CONTENT = {
     address: 'تهران، خیابان نمونه، پلاک ۰',
     mapUrl: 'https://www.google.com/maps/search/?api=1&query=Tehran',
     phone: '۰۲۱-۰۰۰۰۰۰۰۰',
-    whatsapp: '09120000000',
     hours: 'شنبه تا پنجشنبه، ۹ تا ۱۹',
     // These drive the live "we are answering now" label next to the phone number.
     openFrom: 9,

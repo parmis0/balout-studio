@@ -206,3 +206,51 @@
     font-size: 17px;
   }
 }
+
+/* The inside of each cabinet stays cream; the open door leads into its page */
+
+.bay .inside {
+  overflow: hidden;
+  background: linear-gradient(#e9e2d6, #f2ede5 40%, #ebe4d8);
+}
+
+.inside a.in-more {
+  align-self: start;
+  margin-top: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #1f1813;
+  color: #fbf9f6;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* The camera move into a cabinet (src/sections/spaces.js): the service page is already there,
+   inside the cabinet, and the camera flies into it */
+
+#spaces.entering {
+  z-index: 50;
+  overflow: visible;
+  content-visibility: visible;
+}
+
+#spaces.entering .cw {
+  will-change: transform;
+}
+
+.page-peek {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border: 0;
+  background: #f3eee7;
+  transform-origin: 0 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* The browser cross-fades from the last frame of the move to the same page, now real. */
+@view-transition {
+  navigation: auto;
+}

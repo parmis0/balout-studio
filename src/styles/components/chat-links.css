@@ -1,0 +1,34 @@
+/* Links to the bots on Telegram and Bale */
+
+.chat-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.chat-mark {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.ask .btn {
+  margin-top: 4px;
+}
+
+.call-chats {
+  display: contents;
+}
+
+.done .chat-btns {
+  justify-content: center;
+}
+
+.done .btn-line {
+  border-color: var(--line);
+}
+
+.done .btn-line:hover {
+  border-color: var(--gold);
+}

@@ -1,6 +1,7 @@
 import { SITE } from '../content.js';
 import { callApi } from '../lib/api.js';
 import { createAccountPage } from './account.js';
+import { createBotsPage } from './bots.js';
 import { createContentEditor, EDIT_MENU } from './content-editor.js';
 import { el } from './el.js';
 import { createLeads } from './leads.js';
@@ -8,7 +9,7 @@ import { readRoute, routeLink } from './route.js';
 
 const REFRESH_EVERY = 60_000;
 
-/** Frame of the panel: requests, the content editor or the account page. `onSignedOut` is called when the session has ended. */
+/** Frame of the panel: requests, the content editor, the bots or the account page. `onSignedOut` is called when the session has ended. */
 export function createPanel({ username, onSignedOut }) {
   const stopped = new AbortController();
 
@@ -35,6 +36,7 @@ export function createPanel({ username, onSignedOut }) {
   };
   const leads = createLeads({ call, showAlert, setTitle });
   const editor = createContentEditor({ call, showAlert });
+  const bots = createBotsPage({ call, showAlert });
   const account = createAccountPage({ call, showAlert, username, onSignedOut });
 
   async function signOut() {
@@ -48,6 +50,7 @@ export function createPanel({ username, onSignedOut }) {
 
   const leadsLink = el('a', {}, 'درخواست‌ها');
   const editLink = el('a', {}, 'محتوای سایت');
+  const botsLink = el('a', {}, 'ربات‌ها');
   const accountLink = el('a', {}, 'حساب');
   const place = el('div');
   const view = el(
@@ -57,7 +60,14 @@ export function createPanel({ username, onSignedOut }) {
       'header',
       { class: 'bar' },
       el('a', { class: 'bar-brand', href: './', target: '_blank' }, SITE.brand),
-      el('nav', { class: 'bar-nav', 'aria-label': 'پنل' }, leadsLink, editLink, accountLink),
+      el(
+        'nav',
+        { class: 'bar-nav', 'aria-label': 'پنل' },
+        leadsLink,
+        editLink,
+        botsLink,
+        accountLink,
+      ),
       el(
         'p',
         { class: 'bar-user' },
@@ -72,22 +82,29 @@ export function createPanel({ username, onSignedOut }) {
   function followRoute() {
     const route = readRoute();
     const isAccount = Boolean(route.account);
-    const isEditing = !isAccount && Boolean(route.edit);
-    const current = isAccount ? account : isEditing ? editor : leads;
+    const isBots = !isAccount && Boolean(route.bots);
+    const isEditing = !isAccount && !isBots && Boolean(route.edit);
+    const current = isAccount ? account : isBots ? bots : isEditing ? editor : leads;
     if (place.firstChild !== current.view) place.replaceChildren(current.view);
 
-    leadsLink.href = routeLink({ edit: '', account: '' });
-    editLink.href = routeLink({ edit: EDIT_MENU, account: '' });
-    accountLink.href = routeLink({ edit: '', account: '1' });
+    leadsLink.href = routeLink({ edit: '', account: '', bots: '' });
+    editLink.href = routeLink({ edit: EDIT_MENU, account: '', bots: '' });
+    botsLink.href = routeLink({ edit: '', account: '', bots: '1' });
+    accountLink.href = routeLink({ edit: '', account: '1', bots: '' });
     leadsLink.toggleAttribute('data-current', current === leads);
     editLink.toggleAttribute('data-current', isEditing);
+    botsLink.toggleAttribute('data-current', isBots);
     accountLink.toggleAttribute('data-current', isAccount);
     // Phones show the list or what was opened from it.
     view.classList.toggle('has-open', isEditing ? route.edit !== EDIT_MENU : Boolean(route.lead));
 
+    if (!isBots) bots.stop();
     if (isAccount) {
       setTitle('حساب');
       account.show();
+    } else if (isBots) {
+      setTitle('ربات‌ها');
+      bots.show();
     } else if (isEditing) {
       setTitle('محتوای سایت');
       editor.show(route.edit);
@@ -97,8 +114,8 @@ export function createPanel({ username, onSignedOut }) {
   }
 
   const refresh = () => {
-    const { edit, account: isAccount } = readRoute();
-    if (document.visibilityState === 'visible' && !edit && !isAccount) leads.refresh();
+    const { edit, account: isAccount, bots: isBots } = readRoute();
+    if (document.visibilityState === 'visible' && !edit && !isAccount && !isBots) leads.refresh();
   };
   const { signal } = stopped;
   addEventListener('hashchange', followRoute, { signal });
@@ -108,6 +125,7 @@ export function createPanel({ username, onSignedOut }) {
     clearInterval(timer);
     leads.stop();
     editor.stop();
+    bots.stop();
   });
 
   return { view, start: followRoute, stop: () => stopped.abort() };

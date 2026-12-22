@@ -26,8 +26,13 @@ const schema = z
         .transform((url) => new URL(url).origin)
         .optional(),
     ),
+    // Locks the bot tokens that are entered in the panel. When it changes, they have to be entered again.
+    SECRET_KEY: z.preprocess(
+      emptyAsMissing,
+      z.string().trim().min(32, 'needs 32 or more random characters').optional(),
+    ),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
-    // Without a token the site works as before, only without the bot.
+    // Optional: bots are easier to connect in the panel, which also wins over this.
     BOT_TOKEN: z.preprocess(
       emptyAsMissing,
       z
@@ -44,6 +49,9 @@ const schema = z
     message: 'required in production',
   });
 
+// Only guards a database on a developer's own computer.
+const DEVELOPMENT_KEY = 'only-for-the-local-database-in-.data';
+
 /** Reads the environment and stops with a readable message when something is wrong. */
 export function loadConfig(env = process.env) {
   const result = schema.safeParse(env);
@@ -55,7 +63,7 @@ export function loadConfig(env = process.env) {
   }
 
   const { NODE_ENV, HOST, PORT, DATABASE_URL, TRUST_PROXY, SITE_URL, LOG_LEVEL } = result.data;
-  const { BOT_TOKEN, BOT_PLATFORM, BOT_OWNER_ID } = result.data;
+  const { BOT_TOKEN, BOT_PLATFORM, BOT_OWNER_ID, SECRET_KEY } = result.data;
   const isProduction = NODE_ENV === 'production';
   return {
     isProduction,
@@ -65,6 +73,7 @@ export function loadConfig(env = process.env) {
     trustProxy: TRUST_PROXY,
     siteUrl: SITE_URL ?? null,
     logLevel: LOG_LEVEL,
+    secretKey: SECRET_KEY ?? (isProduction ? null : DEVELOPMENT_KEY),
     bot: BOT_TOKEN
       ? { token: BOT_TOKEN, platform: BOT_PLATFORM, ownerId: BOT_OWNER_ID ?? null }
       : null,

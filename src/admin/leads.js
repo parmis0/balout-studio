@@ -25,7 +25,13 @@ export function createLeads({ call, showAlert, setTitle }) {
     try {
       const { data, meta } = await call('GET', `/leads?${query}`);
       // Another list or page was asked for in the meantime.
-      if (readRoute().edit || readRoute().account || key !== listKey(readRoute())) return;
+      if (
+        readRoute().edit ||
+        readRoute().account ||
+        readRoute().bots ||
+        key !== listKey(readRoute())
+      )
+        return;
       if (meta.page > meta.pageCount) {
         goTo({ page: String(meta.pageCount) }, { replace: true });
         return;

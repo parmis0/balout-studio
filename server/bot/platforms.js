@@ -8,12 +8,21 @@ export const PLATFORMS = {
     label: 'تلگرام',
     api: 'https://api.telegram.org',
     link: 'https://t.me',
+    father: 'https://t.me/BotFather',
     updateOptions: { allowed_updates: ['message', 'callback_query'] },
   },
   bale: {
     label: 'بله',
     api: 'https://tapi.bale.ai',
     link: 'https://ble.ir',
+    father: 'https://ble.ir/botfather',
     updateOptions: {},
   },
 };
+
+/** "telegram:123": names a conversation across messengers. */
+export const chatKey = (platform, chatId) => `${platform}:${chatId}`;
+export function parseChatKey(key) {
+  const [platform, chatId] = key.split(':');
+  return { platform, chatId: Number(chatId) };
+}

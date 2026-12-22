@@ -1,11 +1,9 @@
 import { escapeHtml } from '../escape-html.js';
 import { formatNumber } from '../format.js';
-import { whatsappUrl } from '../whatsapp.js';
 
 /** Addresses for links with `data-site`. */
 export const siteLinks = ({ SITE }) => ({
   tel: `tel:${SITE.phone}`,
-  wa: whatsappUrl(SITE.whatsapp, `سلام، از سایت ${SITE.brand} پیام می‌دهم.`),
   map: SITE.mapUrl,
 });
 

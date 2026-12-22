@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -53,16 +54,33 @@ export const leads = pgTable(
   ],
 );
 
-/** A customer's conversation with the bot. The id is made by `chatKey`, for example "telegram:123". */
-export const botChats = pgTable('bot_chats', {
-  id: text().primaryKey(),
-  leadId: uuid('lead_id').references(() => leads.id, { onDelete: 'set null' }),
-  // The next message goes to the owner as it is.
-  awaitingQuestion: boolean('awaiting_question').notNull().default(false),
-  // The question the bot answered itself, kept for "this did not answer my question".
-  lastQuestion: text('last_question'),
+/** Bots connected in the admin panel, at most one per messenger. */
+export const bots = pgTable('bots', {
+  // 'telegram' or 'bale', see server/bot/platforms.js.
+  platform: text().primaryKey(),
+  // Locked with SECRET_KEY; null while the token comes from the server's own settings.
+  sealedToken: text('sealed_token'),
+  // The last known name, so the site has its links before the messenger has answered.
+  username: text(),
+  // Conversation of the person who gets the requests and questions.
+  ownerId: bigint('owner_id', { mode: 'number' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** A customer's conversation with the bot. The id is made by `chatKey`, for example "telegram:123". */
+export const botChats = pgTable(
+  'bot_chats',
+  {
+    id: text().primaryKey(),
+    leadId: uuid('lead_id').references(() => leads.id, { onDelete: 'set null' }),
+    // The next message goes to the owner as it is.
+    awaitingQuestion: boolean('awaiting_question').notNull().default(false),
+    // The question the bot answered itself, kept for "this did not answer my question".
+    lastQuestion: text('last_question'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('bot_chats_lead_id_idx').on(table.leadId)],
+);
 
 /** Messages the bot sent to the owner; a reply to one of them finds its way to the customer here. */
 export const ownerMessages = pgTable(
@@ -70,7 +88,8 @@ export const ownerMessages = pgTable(
   {
     ownerChatId: text('owner_chat_id').notNull(),
     messageId: integer('message_id').notNull(),
-    kind: text({ enum: ['lead', 'question'] }).notNull(),
+    // 'media' is a photo or file that belongs to the question before it.
+    kind: text({ enum: ['lead', 'question', 'media'] }).notNull(),
     chatId: text('chat_id'),
     leadId: uuid('lead_id').references(() => leads.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -78,6 +97,7 @@ export const ownerMessages = pgTable(
   (table) => [
     primaryKey({ columns: [table.ownerChatId, table.messageId] }),
     index('owner_messages_chat_id_created_at_idx').on(table.chatId, table.createdAt),
+    index('owner_messages_lead_id_idx').on(table.leadId),
   ],
 );
 
@@ -101,7 +121,7 @@ export const adminSessions = pgTable('admin_sessions', {
   lastUsedAt: timestamp('last_used_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** History of a request: notes of the team and changes of status. */
+/** History of a request: notes of the team, changes of status and messages sent through the bot. */
 export const leadEvents = pgTable(
   'lead_events',
   {
@@ -109,8 +129,8 @@ export const leadEvents = pgTable(
     leadId: uuid('lead_id')
       .notNull()
       .references(() => leads.id, { onDelete: 'cascade' }),
-    kind: text({ enum: ['note', 'status'] }).notNull(),
-    // The note, or the new status.
+    kind: text({ enum: ['note', 'status', 'message'] }).notNull(),
+    // The note, the message, or the new status.
     text: text().notNull(),
     // A name instead of a reference, so the history outlives the account.
     author: text().notNull(),

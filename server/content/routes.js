@@ -4,17 +4,19 @@ import { SECTIONS } from './validation.js';
 
 const MAX_TEXT = 128 * 1024;
 const MAX_IMAGE = 10 * 1024 * 1024;
+// A page shows up to 24 photos, and many phones share one address on Iranian mobile networks.
+const imageLimit = { max: 600, timeWindow: '1 minute' };
 const uploadLimit = { max: 60, timeWindow: '10 minutes' };
 
 const imageParams = z.object({ id: z.uuid(), size: z.enum(['large', 'small']) });
 const notFound = (message) => new ApiError(404, 'not_found', message);
 
 /** Open to everyone: what the site shows anyway. */
-export async function contentRoutes(app, { content }) {
+export async function contentRoutes(app, { content, getPageData }) {
   // Only used in development; the built page already holds it, see page.js.
-  app.get('/content', async () => ({ data: content.getSaved() }));
+  app.get('/content', async () => ({ data: getPageData() }));
 
-  app.get('/images/:id/:size', async (request, reply) => {
+  app.get('/images/:id/:size', { config: { rateLimit: imageLimit } }, async (request, reply) => {
     const params = imageParams.safeParse(request.params);
     const data = params.success && (await content.findImage(params.data.id, params.data.size));
     if (!data) throw notFound('این عکس پیدا نشد.');

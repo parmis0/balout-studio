@@ -44,9 +44,9 @@ describe('POST /api/v1/leads', () => {
     assert.equal(response.statusCode, 201);
     const { data } = response.json();
     assert.match(data.trackingCode, /^BL-[2-9A-HJKMNP-Z]{6}$/);
-    assert.deepEqual(Object.keys(data).sort(), ['chat', 'createdAt', 'trackingCode']);
+    assert.deepEqual(Object.keys(data).sort(), ['chats', 'createdAt', 'trackingCode']);
 
-    assert.equal(data.chat, null);
+    assert.deepEqual(data.chats, []);
 
     const [lead] = await stored();
     assert.equal(lead.name, 'سارا احمدی');
@@ -98,6 +98,26 @@ describe('POST /api/v1/leads', () => {
     const response = await send(validLead());
     assert.equal(response.statusCode, 429);
     assert.equal(response.json().error.code, 'too_many_leads');
+  });
+
+  test('false requests marked as spam do not lock out the owner of the number', async () => {
+    for (let i = 0; i < 3; i++) await send(validLead());
+    await database.db.update(leads).set({ status: 'spam' });
+    assert.equal((await send(validLead())).statusCode, 201);
+  });
+
+  test('limits the open addresses that ask the database', async () => {
+    const codes = async (url, total) => {
+      const answers = [];
+      for (let i = 0; i < total; i++) {
+        answers.push((await app.inject({ url, remoteAddress: '10.8.8.8' })).statusCode);
+      }
+      return answers;
+    };
+    const health = await codes('/api/health', 31);
+    assert.deepEqual([health[29], health[30]], [200, 429]);
+    const image = `/api/v1/images/${randomUUID()}/small`;
+    assert.deepEqual((await codes(image, 601)).slice(-2), [404, 429]);
   });
 
   test('limits the number of requests from one address', async () => {

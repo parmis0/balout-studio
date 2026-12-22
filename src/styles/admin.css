@@ -55,6 +55,7 @@ textarea {
 }
 
 .btn-line {
+  background: none;
   border-color: var(--line);
 }
 
@@ -829,6 +830,94 @@ textarea {
 
 .person .link {
   margin-inline-start: auto;
+}
+
+/* ---------- bots ---------- */
+
+.bot header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bot header h2 {
+  margin: 0;
+}
+
+.bot-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--espresso);
+  color: var(--bg2);
+}
+
+.bot-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.bot-state {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.bot-state.is-good,
+.bot-sent {
+  color: var(--good);
+}
+
+.bot-state.is-bad {
+  color: var(--bad);
+}
+
+.bot-body {
+  margin-top: 18px;
+}
+
+.bot .password-form {
+  width: min(440px, 100%);
+}
+
+.bot-steps {
+  margin: 0;
+  padding-inline-start: 1.3em;
+  font-size: 15px;
+}
+
+.bot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 16px 0 0;
+}
+
+.bot-body + div:not(:empty) {
+  margin-top: 18px;
+}
+
+.bot-owner,
+.bot-body + div > form {
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--bg2);
+}
+
+.bot-owner p {
+  margin: 0 0 10px;
+}
+
+.bot-command {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- phones: the list or one request, never both ---------- */

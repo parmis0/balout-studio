@@ -1,6 +1,8 @@
 import { MATERIALS, PRICE_LABELS, RATING_LABELS, RATING_NAMES } from '../../src/data/materials.js';
+import { SERVICE_PAGES } from '../content/service-pages.js';
 import { escapeHtml } from '../escape-html.js';
 import { formatNumber } from '../format.js';
+import { chatLink } from './chat-links.js';
 
 /*
  * Lists of the page. The server writes them into the HTML, so search engines and link previews read
@@ -13,13 +15,14 @@ export const photoUrl = (image, size, assets = './assets/') =>
     ? `/api/v1/images/${image}/${size}`
     : `${assets}img/${image}${size === 'small' ? '-m' : ''}.webp`;
 
-const spaceTemplate = ({ name, startPrice, features }) => `
-  <div class="bay" tabindex="0" role="button" aria-label="${escapeHtml(name)}، باز کردن در">
+const spaceTemplate = ({ name, startPrice, features }, i) => `
+  <div class="bay" tabindex="0" role="button" aria-label="${escapeHtml(name)}، باز کردن در" style="--svc: ${SERVICE_PAGES[i].color}; --svc-ink: ${SERVICE_PAGES[i].ink}; --glow: ${SERVICE_PAGES[i].glow}">
     <div class="inside">
       <h3>${escapeHtml(name)}</h3>
       <p class="in-price">از متری <b>${formatNumber(startPrice)}</b>میلیون تومان</p>
       <ul>${features.map((feature) => `<li>${escapeHtml(feature)}</li>`).join('')}</ul>
       <a href="#contact" data-type="${escapeHtml(name)}">درخواست مشاوره</a>
+      <a class="in-more" href="./${SERVICE_PAGES[i].slug}">جزئیات کامل</a>
     </div>
     <div class="cw-door"><i class="d-front"><b>${escapeHtml(name)}</b></i><i class="d-back"></i></div>
   </div>`;
@@ -40,7 +43,7 @@ const shotTemplate = ({ image, caption }, i, assets) => `
 const promiseTemplate = ({ title, text }) =>
   `<li><b>${escapeHtml(title)}</b><p>${escapeHtml(text)}</p></li>`;
 
-const questionTemplate = ({ question, answer }) => `
+export const questionTemplate = ({ question, answer }) => `
   <details>
     <summary>${escapeHtml(question)}</summary>
     <div class="unfold"><p>${escapeHtml(answer)}</p></div>
@@ -88,6 +91,24 @@ const materialTable = () =>
     ]),
   );
 
+/** Below the questions: the bots, or the phone while no bot answers. */
+const askTemplate = ({ SITE }) =>
+  SITE.chats.length
+    ? `
+  <p class="muted">جواب سؤالتان نیست؟ از ربات ما بپرسید. جواب‌های آماده همان لحظه می‌رسد و بقیه را کارشناس ما پاسخ می‌دهد.</p>
+  <p class="chat-btns">${SITE.chats.map((chat) => chatLink(chat, 'سؤال در', 'btn btn-dark')).join('')}</p>`
+    : `
+  <p class="muted">جواب سؤالتان نیست؟ تماس بگیرید: ${escapeHtml(SITE.hours)}.</p>
+  <a class="btn btn-dark" href="tel:${escapeHtml(SITE.phone)}">تماس تلفنی</a>`;
+
+const contactChats = ({ SITE }) =>
+  SITE.chats
+    .map(
+      ({ url, label }) =>
+        `<a href="${escapeHtml(url)}" target="_blank" rel="noopener"><small>پاسخ خودکار و ارتباط با کارشناس</small>گفت‌وگو در ${escapeHtml(label)}</a>`,
+    )
+    .join('');
+
 const all = (items, template) => items.map(template).join('');
 
 /** HTML of each list, by the id of its element in index.html. */
@@ -98,5 +119,7 @@ export const LISTS = {
   steps: ({ STEPS }) => all(STEPS, stepTemplate),
   track: ({ GALLERY }, assets) => all(GALLERY.photos, (photo, i) => shotTemplate(photo, i, assets)),
   promises: ({ PROMISES }) => all(PROMISES, promiseTemplate),
+  askLinks: askTemplate,
+  contactChats,
   faqList: ({ FAQ }) => all(FAQ, questionTemplate),
 };

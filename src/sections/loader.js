@@ -1,12 +1,12 @@
 import { $ } from '../lib/dom.js';
-import { emit } from '../lib/events.js';
+import { emit, on } from '../lib/events.js';
 import { formatNumber } from '../../shared/format.js';
 import { prefersReducedMotion } from '../lib/media.js';
 
 /*
- * Loading screen: the growth rings of an oak. They grow for a moment, then the camera goes through the
- * trunk and the rings open onto a picture of the kitchen. The 3D version is not waited for; it takes
- * over from the picture when it is ready. Nothing here delays the page.
+ * Loading screen: the growth rings of an oak. They grow with the download of the 3D kitchen, and when it
+ * is ready to move the camera goes through the trunk and the rings open onto it. If the kitchen fails or
+ * takes too long, they open onto a picture of it; a late kitchen then takes over from the picture.
  */
 const COLORS = {
   background: '#15100c',
@@ -19,7 +19,11 @@ const FIRST_RADIUS = 74; // leaves room for the logo
 const POINTS = 160; // per ring
 const GROWING_RINGS = 3; // rings that grow at the same time
 const MAX_OPENING_TIME = 4000; // ms
-const GROWING_TIME = 500; // ms
+const PATIENCE = 20000; // ms; longer than this nobody waits for the 3D kitchen
+
+/** Share of each part of the loading; the rest comes with kitchen:ready. */
+const SHARES = { model: 0.7, light: 0.1, scene: 0.1 };
+const MAX_CREEP = 0.06; // the rings keep growing a little while a part takes long
 
 const screen = $('#loader');
 const content = $('#loaderIn');
@@ -32,8 +36,10 @@ let height;
 let maxRadius;
 let rings = [];
 
+const loaded = { model: 0, light: 0, scene: 0 }; // 0 to 1 each
+let creep = 0;
 let shown = 0; // growth on screen, 0 to 1
-let openTime = -1; // seconds since the picture was ready; -1 while loading
+let openTime = -1; // seconds since the rings may open; -1 while loading
 let shownAtOpen = 0;
 let opening = 0; // 0 closed, 1 fully open
 let lastFrame = 0;
@@ -171,15 +177,19 @@ function finish() {
   canvas.width = canvas.height = 0; // free the memory
 }
 
+function getProgress() {
+  return Object.entries(SHARES).reduce((sum, [part, share]) => sum + loaded[part] * share, 0);
+}
+
 /** Its own clock, so a busy first frame of the 3D scene cannot skip the opening. */
 function advanceOpening(deltaTime) {
   openTime += deltaTime;
   shown = shownAtOpen + (1 - shownAtOpen) * clamp01(openTime / 0.4);
 
-  const t = clamp01((openTime - 0.25) / 1.45);
+  const t = clamp01((openTime - 0.4) / 1.45);
   opening = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
 
-  const fade = clamp01((openTime - 0.2) / 0.35);
+  const fade = clamp01((openTime - 0.4) / 0.35);
   content.style.opacity = 1 - fade;
   content.style.transform = `scale(${1 + fade * 0.25})`;
 }
@@ -190,7 +200,9 @@ function tick(now) {
   lastFrame = now;
 
   if (openTime < 0) {
-    shown += (1 - shown) * Math.min(1, deltaTime * 5);
+    creep += (MAX_CREEP - creep) * deltaTime * 0.2;
+    const goal = getProgress() + creep;
+    shown += Math.max(0, goal - shown) * Math.min(1, deltaTime * 5);
   } else {
     advanceOpening(deltaTime);
     if (opening === 1) {
@@ -204,6 +216,7 @@ function tick(now) {
 }
 
 function open() {
+  if (openTime >= 0 || finished) return;
   emit('hero:open');
   if (prefersReducedMotion) {
     finish();
@@ -221,7 +234,8 @@ export function initLoader() {
   addEventListener('resize', resize);
   frameId = requestAnimationFrame(tick);
 
-  const picture = $('#heroPicture');
-  const grown = new Promise((resolve) => setTimeout(resolve, GROWING_TIME));
-  Promise.all([picture.decode().catch(() => {}), grown]).then(open);
+  on('kitchen:progress', ({ part, value }) => (loaded[part] = value));
+  on('kitchen:ready', open);
+  on('kitchen:failed', open);
+  setTimeout(open, PATIENCE);
 }

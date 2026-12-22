@@ -92,12 +92,34 @@ function receive(name, detail) {
   else emit(name, detail);
 }
 
+/**
+ * Reads a GLB and tells how much of it has arrived, 0 to 1. The size comes from the file's own header,
+ * because servers leave it out of the response when they compress.
+ */
+async function readGlb(response, onProgress) {
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (chunks.length === 0 && value.length >= 12) {
+      size = new DataView(value.buffer, value.byteOffset).getUint32(8, true);
+    }
+    chunks.push(value);
+    received += value.length;
+    if (size) onProgress(Math.min(1, received / size));
+  }
+  return new Blob(chunks).arrayBuffer();
+}
+
 /** The page downloads the model itself, so that does not wait for the engine to arrive. */
-async function download(url) {
+async function download(url, onProgress = () => {}) {
   try {
     const response = await fetch(url, { priority: 'low' });
     if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    return await response.arrayBuffer();
+    return await readGlb(response, onProgress);
   } catch (error) {
     console.warn('Kitchen model unavailable.', error);
     return null; // the engine then loads the full one, or leaves the cabinets empty
@@ -108,8 +130,13 @@ async function download(url) {
 export function startKitchen() {
   markers = new Markers($('#markers'), (index) => send('select', index));
   const { light, full } = isSmallScreen() ? MODELS.kitchen.mobile : MODELS.kitchen.desktop;
-  send = runScene('kitchen', { canvas, getView, models: { full }, receive });
-  download(light).then((model) => send('model', model));
+  const onFail = (error) => {
+    console.error(error);
+    emit('kitchen:failed');
+  };
+  send = runScene('kitchen', { canvas, getView, models: { full }, receive, onFail });
+  const onProgress = (value) => emit('kitchen:progress', { part: 'model', value });
+  download(light, onProgress).then((model) => send('model', model));
   on('kitchen:ready', async () => send('inside', await download(MODELS.kitchen.inside)));
   initInput();
 }

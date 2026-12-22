@@ -14,7 +14,7 @@ cabinets open when you click them.
 - **Price calculator**: drag the walls of a floor plan and a receipt is printed
 - **Material guide**: 3D sample door with real finishes, rated side by side
 - **Contact form** written as a sentence: requests are stored in PostgreSQL and get a tracking code
-- **Telegram or Bale bot**: after the form, customers ask about prices, materials and delivery; what the bot
+- **Bots on Telegram and Bale**, connected in the panel: after the form, customers ask about prices, materials and delivery; what the bot
   does not know goes to the owner, whose reply comes back to the customer
 - **Admin panel**: requests with search, status, notes and history, behind a login
 - **Editable content**: texts, prices, questions and project photos are changed in the panel; the page, the
@@ -65,21 +65,32 @@ Without Docker: `npm run build`, then `npm start`. Both ways need these variable
   Without it all visitors count as one, the rate limit blocks real customers, and the panel's cookie is
   not marked as HTTPS only.
 
-### The bot
+- `SECRET_KEY`: 32 or more random characters. It locks the bot tokens entered in the panel; when it changes,
+  they have to be entered again.
 
-1. Open [@BotFather](https://t.me/BotFather), send `/newbot` and copy the token.
-2. Copy `.env.example` to `.env`, fill in `BOT_TOKEN` and restart the server.
-3. Send `/id` to your bot, put the number in `BOT_OWNER_ID` and restart once more.
+### The bots
 
-The form then ends with a button that opens the bot. A messenger does not let a bot write first, so the
-customer has to press it. The link holds a secret code that works once, within 7 days.
+One bot on Telegram and one on Bale can run at the same time. In the panel, open «ربات‌ها»:
+
+1. Get a token from [@BotFather](https://t.me/BotFather) on Telegram or [@botfather](https://ble.ir/botfather)
+   on Bale, with `/newbot`.
+2. Paste it, with the password of the panel. The server checks it with the messenger and stores it locked.
+3. Open the link that appears: whoever presses "start" there gets the requests and questions. The link works
+   once, for 15 minutes.
+
+The links to the bots are on the site while the bots answer; without any, the page shows the phone. The form
+ends with a button for each bot. A messenger does not let a bot write first, so the customer has to press it.
+The link holds a secret code that works once, within 7 days.
 
 - Answers use the content of the panel; the keywords are in `server/bot/topics.js`. A question added in the
   panel is shown on the site, but the bot passes it on to the owner.
-- The owner answers a customer by replying to the message the bot sent them.
+- The owner answers a customer by replying to the message the bot sent them, also when the customer is on the
+  other messenger. The panel can write to the customer of a request too.
+- Photos, voices and files reach the owner when both use the same messenger.
 - Only one server may run per token: use a second bot for development once the site is online.
-- The host must be able to reach `api.telegram.org`. For Bale, set `BOT_PLATFORM=bale` and use a token
-  from Bale's own BotFather. If the messenger cannot be reached, the form shows WhatsApp instead.
+- The host must be able to reach `api.telegram.org` and `tapi.bale.ai`.
+- One bot can also be set with `BOT_TOKEN`, `BOT_PLATFORM` and `BOT_OWNER_ID` (send `/id` to the bot for the
+  number). What is set in the panel wins.
 
 ### The admin panel
 
@@ -140,7 +151,7 @@ server/
   index.js          Starts the server
   app.js            Plugins, security headers and routes
   db/               Tables, migrations and the connection
-  bot/              Telegram/Bale assistant: polling -> conversation -> topics
+  bot/              Telegram and Bale assistants: manager -> polling -> conversation -> topics
   admin/            Login and the API of the panel
   content/          Saved texts and photos, and the page that holds them
   leads/            Requests: route -> validation -> service -> repository
@@ -171,17 +182,18 @@ engine on the page itself where a browser cannot draw in a worker.
 ```
 
 Optional: `area`, `preferredTime`, `message`, `estimate`. The answer is
-`201 { "data": { "trackingCode": "BL-7K3M9Q", "createdAt": "...", "chat": { "label", "url" } } }`; `chat` is
-`null` without the bot. Sending the same `requestId` again
+`201 { "data": { "trackingCode": "BL-7K3M9Q", "createdAt": "...", "chats": [{ "platform", "label", "url" }] } }`; `chats` is
+empty while no bot answers. Sending the same `requestId` again
 returns the first answer with `200`. Errors look like
 `{ "error": { "code", "message", "details": [{ "field", "message" }] } }`.
 
-Against abuse: 20 requests per address in 10 minutes, 3 per phone number a day, a hidden trap field
+Against abuse: 20 requests per address in an hour, 3 per phone number a day (spam does not count), a hidden trap field
 (marks the request as spam instead of dropping it), JSON only, 16 kB at most.
 
 The panel uses `/api/v1/admin`, which needs its login cookie: `POST`, `GET` and `DELETE /session`; `PUT /password`; `DELETE /sessions/others`;
 `GET /accounts`; `POST /accounts/:id/removal`;
-`GET /leads?status=&q=&page=`; `GET` and `PATCH /leads/:id`; `POST /leads/:id/notes`;
+`GET /leads?status=&q=&page=`; `GET` and `PATCH /leads/:id`; `POST /leads/:id/notes`; `POST /leads/:id/messages`;
+`GET /bots`; `PUT /bots/:platform`; `POST /bots/:platform/owner-link`, `/removal` and `/test`;
 `DELETE /leads/:id/notes/:noteId`; `GET /content`; `PUT` and `DELETE /content/:section`; `POST /images`
 (JPG, PNG or WebP, 10 MB at most). It allows 10 login attempts per address in 15 minutes.
 

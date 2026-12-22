@@ -7,7 +7,9 @@ const COOKIE = 'balout_admin';
 const LIFETIME = 7 * 24 * 60 * 60; // seconds
 const IDLE_TIME = 2 * 24 * 60 * 60 * 1000;
 const TOUCH_EVERY = 60 * 1000;
-const MAX_WRONG = 20;
+// High on purpose: with a low limit, anyone who knows a name could keep its owner out. Guessing is
+// held back by the limit per address (routes.js) and by passwords of 12 or more characters.
+const MAX_WRONG = 200;
 const cookieOptions = {
   path: '/api/v1/admin',
   httpOnly: true,
@@ -38,7 +40,7 @@ export function createSessions(repository) {
         ...cookieOptions,
         maxAge: LIFETIME,
         // Behind a proxy this needs TRUST_PROXY, or the request looks like plain http.
-        secure: request.protocol === 'https',
+        secure: request.protocol === 'https' || process.env.NODE_ENV === 'production',
       });
     },
 

@@ -278,8 +278,12 @@ export function createKitchen({ canvas, view, files, emit }) {
   }
 
   async function start() {
-    const lightJob = loadBakedLight(files.assets, view.isSmall);
-    const modelJob = loadKitchenModel(lightModel, files.full);
+    const report = (part) => (result) => {
+      emit('kitchen:progress', { part, value: 1 });
+      return result;
+    };
+    const lightJob = loadBakedLight(files.assets, view.isSmall).then(report('light'));
+    const modelJob = loadKitchenModel(lightModel, files.full).then(report('scene'));
 
     const sceneData = await loadSceneData(files.assets);
     ({ cameras } = sceneData);
@@ -357,7 +361,10 @@ export function createKitchen({ canvas, view, files, emit }) {
     'kitchen:toggle-all': toggleAll,
   };
 
-  start().catch(console.error); // the picture of the kitchen stays
+  start().catch((error) => {
+    console.error(error);
+    emit('kitchen:failed'); // the picture of the kitchen stays
+  });
 
   return { receive: (name, detail) => receivers[name](detail) };
 }

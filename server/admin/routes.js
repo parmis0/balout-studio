@@ -1,3 +1,4 @@
+import { botAdminRoutes } from '../bot/routes.js';
 import { contentAdminRoutes } from '../content/routes.js';
 import { ApiError } from '../lib/errors.js';
 import { createAccounts } from './accounts.js';
@@ -7,12 +8,13 @@ import { parse } from './validation.js';
 
 const PAGE_SIZE = 20;
 const signInLimit = { max: 10, timeWindow: '15 minutes' };
+const messageLimit = { max: 30, timeWindow: '1 minute' };
 const notFound = () => new ApiError(404, 'not_found', 'این درخواست پیدا نشد.');
 
 const describe = ({ username, mustChangePassword }) => ({ username, mustChangePassword });
 
 /** Everything below /api/v1/admin. Only signing in works without a session. */
-export async function adminRoutes(app, { db, content }) {
+export async function adminRoutes(app, { db, content, bots }) {
   const repository = createAdminRepository(db);
   const sessions = createSessions(repository);
   const accounts = createAccounts(repository);
@@ -37,11 +39,13 @@ export async function adminRoutes(app, { db, content }) {
     });
 
     await secured.register(contentAdminRoutes, { content });
+    if (bots) await secured.register(botAdminRoutes, { bots, confirm: accounts.confirm });
 
     const leadWithHistory = async (id) => {
       const lead = await repository.findLead(id);
       if (!lead) throw notFound();
-      return { data: lead };
+      const messengers = (await bots?.findMessengers(id)) ?? [];
+      return { data: { ...lead, messengers } };
     };
 
     const open = { config: { allowsOldPassword: true } };
@@ -113,6 +117,21 @@ export async function adminRoutes(app, { db, content }) {
       await repository.addNote(id, text, admin.username);
       return reply.code(201).send(await leadWithHistory(id));
     });
+
+    /** Goes to the customer through the bot, and into the history. */
+    secured.post(
+      '/leads/:id/messages',
+      { config: { rateLimit: messageLimit } },
+      async ({ params, body, admin }, reply) => {
+        const { id } = parse('id', params);
+        const { text } = parse('message', body);
+        await leadWithHistory(id);
+        if (!bots) throw new ApiError(409, 'bot_off', 'اول در بخش «ربات‌ها» یک ربات وصل کنید.');
+        const messenger = await bots.sendToCustomer(id, text);
+        await repository.addMessage(id, `${messenger}: ${text}`, admin.username);
+        return reply.code(201).send(await leadWithHistory(id));
+      },
+    );
 
     secured.delete('/leads/:id/notes/:noteId', async ({ params }) => {
       const { id, noteId } = parse('noteId', params);

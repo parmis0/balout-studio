@@ -3,7 +3,7 @@
  * bookmarks work. That part never leaves the browser, so no customer's name ends up in a server log.
  */
 
-const defaults = { status: '', q: '', page: '1', lead: '', edit: '', account: '' };
+const defaults = { status: '', q: '', page: '1', lead: '', edit: '', account: '', bots: '' };
 
 export const readRoute = () => ({
   ...defaults,

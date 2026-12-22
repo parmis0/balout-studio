@@ -52,13 +52,14 @@ function toDialable(text) {
   return digits.replace(/^00/, '+').replace(/^0/, '+98');
 }
 
-function buildSite({ business, prices }) {
-  const { phone, whatsapp, openFrom, openTo, closedDays, ...rest } = business;
+function buildSite({ business, prices, chats }) {
+  const { phone, openFrom, openTo, closedDays, ...rest } = business;
   return {
     ...rest,
     phone: toDialable(phone),
     phoneText: toPersianDigits(phone),
-    whatsapp: toDialable(whatsapp).slice(1), // wa.me wants 98...
+    // Bots that answer now: [{ platform, label, url }]. Empty when none is connected.
+    chats,
     openingHours: { from: openFrom, to: openTo, closedDays },
     warranty: prices.warranty,
     buildWeeks: prices.buildWeeks,
@@ -69,10 +70,11 @@ function buildSite({ business, prices }) {
 
 /**
  * Turns what is stored into what the page and the bot use. `saved` holds the sections that were
- * changed in the panel, with the same shape as DEFAULT_CONTENT; the others keep their defaults.
+ * changed in the panel, with the same shape as DEFAULT_CONTENT; the others keep their defaults. The
+ * server adds `chats`, the links to its bots.
  */
 export function buildContent(saved = {}) {
-  const raw = { ...DEFAULT_CONTENT, ...saved };
+  const raw = { chats: [], ...DEFAULT_CONTENT, ...saved };
   const { hero, seo, spaces, tiers, steps, gallery, promises, faq } = fill(raw, raw);
   return {
     SITE: buildSite(raw),
