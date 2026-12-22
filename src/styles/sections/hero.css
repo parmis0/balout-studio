@@ -24,13 +24,18 @@
   margin: -24px 0 0 -24px;
   pointer-events: auto;
   will-change: translate;
-  scale: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
 }
 
-/* `translate` is set by the 3D scene, so the entrance must not touch it. */
-.markers.shown .mk {
-  scale: 1;
-  transition: scale 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i) * 60ms);
+/* `translate` is set by the 3D scene. Markers behind something fade, as the camera moves past it. */
+.markers.shown .mk:not(.off, .behind),
+.mk.active {
+  opacity: 1;
+  visibility: visible;
 }
 
 .mk b {
@@ -340,15 +345,6 @@
   inset: 0;
   z-index: 3;
   pointer-events: none;
-}
-
-.mk.off,
-.mk.behind {
-  visibility: hidden;
-}
-
-.mk.active {
-  visibility: visible;
 }
 
 .mk.active b {

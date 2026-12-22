@@ -28,6 +28,7 @@ export class CameraRig {
   #fov = 50;
   #size = { width: 1, height: 1 };
   #flight = null;
+  #arrival = null;
   #home;
   #reducedMotion;
 
@@ -52,6 +53,7 @@ export class CameraRig {
     this.#fov = fov;
   }
 
+  /** Resolves on arrival, and also when another flight takes over. */
   flyTo(shot, { duration, ease = 'power2.inOut', offset = CENTERED } = {}) {
     this.#flight?.kill();
     const from = {
@@ -73,7 +75,7 @@ export class CameraRig {
     const time = duration ?? THREE.MathUtils.clamp(1.6 + distance * 0.45, 2, 3.4);
     const progress = { value: 0 };
 
-    return new Promise((resolve) => {
+    this.#arrival = new Promise((resolve) => {
       this.#flight = gsap.to(progress, {
         value: 1,
         duration: this.#reducedMotion ? 0.01 : time,
@@ -88,8 +90,19 @@ export class CameraRig {
           this.offset.y = lerp(from.offset.y, offset.y, t);
         },
         onComplete: resolve,
+        onInterrupt: resolve,
       });
     });
+    return this.#arrival;
+  }
+
+  /** Resolves when the camera stands still, also when one flight follows another. */
+  async landed() {
+    let arrival;
+    do {
+      arrival = this.#arrival;
+      await arrival;
+    } while (arrival !== this.#arrival);
   }
 
   /** Writes the current shot into the camera. Call it every frame. */

@@ -14,7 +14,7 @@ const headline = $('#heroCopy');
 const panel = $('#panel');
 const moreButton = $('#moreBtn');
 
-const CONTROLS_DELAY = 4.3; // seconds, about when the camera arrives
+const GUIDE_DELAY = 1.2; // seconds, comes with the headline
 
 const seenParts = new Set();
 let currentPart = null; // the part in close-up, or null in the overview
@@ -63,12 +63,14 @@ function playIntro() {
     );
 }
 
-/** What can be touched appears when the 3D kitchen is there to answer. */
+/** The markers belong to the 3D kitchen: they are already there when the loading screen opens. */
 function showControls() {
-  gsap
-    .timeline({ delay: prefersReducedMotion ? 0 : CONTROLS_DELAY })
-    .fromTo('.discover', { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9 })
-    .call(() => $('#markers').classList.add('shown'), null, '-=.4');
+  $('#markers').classList.add('shown');
+  gsap.fromTo(
+    '.discover',
+    { y: 16, autoAlpha: 0 },
+    { y: 0, autoAlpha: 1, duration: 0.9, delay: prefersReducedMotion ? 0 : GUIDE_DELAY },
+  );
 }
 
 /** The markers show their names one after another. */

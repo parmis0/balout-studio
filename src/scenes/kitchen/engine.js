@@ -95,7 +95,7 @@ export function createKitchen({ canvas, view, files, emit }) {
   const insideOrPatience = () =>
     Promise.race([insideDone, new Promise((done) => gsap.delayedCall(INSIDE_PATIENCE, done))]);
 
-  const isBusy = () => mode === 'loading' || mode === 'intro';
+  const isLoading = () => mode === 'loading';
 
   function setAllOpen(open) {
     allOpen = open;
@@ -103,7 +103,7 @@ export function createKitchen({ canvas, view, files, emit }) {
   }
 
   async function focusPart(index) {
-    if (isBusy()) return;
+    if (isLoading()) return;
     const visit = ++visitId;
     const part = KITCHEN_PARTS[index];
     currentIndex = index;
@@ -121,7 +121,7 @@ export function createKitchen({ canvas, view, files, emit }) {
   }
 
   function showOverview() {
-    if (isBusy()) return;
+    if (isLoading()) return;
     visitId++;
     mode = 'overview';
     currentIndex = -1;
@@ -158,7 +158,7 @@ export function createKitchen({ canvas, view, files, emit }) {
   };
 
   function toggleTour() {
-    if (isBusy()) return;
+    if (isLoading()) return;
     if (isTouring) {
       goBack();
       return;
@@ -168,7 +168,7 @@ export function createKitchen({ canvas, view, files, emit }) {
   }
 
   async function toggleAll() {
-    if (isBusy()) return;
+    if (isLoading()) return;
     setTour(false);
     if (mode === 'focus') showOverview();
     setAllOpen(!allOpen);
@@ -306,13 +306,18 @@ export function createKitchen({ canvas, view, files, emit }) {
     renderer.setAnimationLoop(renderFrame);
     emit('kitchen:ready');
 
+    // The visitor may already choose a part; that flight then takes over from this one.
     mode = 'intro';
+    const visit = visitId;
     await rig.flyTo(homeShot, { duration: 4.2, ease: 'power3.inOut' });
-    mode = 'overview';
-    emit('kitchen:intro-done');
+    if (visit === visitId) {
+      mode = 'overview';
+      if (!allOpen) emit('kitchen:intro-done');
+    }
 
     try {
       const inside = await addInside(insideModel, gltf.scene);
+      await rig.landed(); // the rest is heavy and would make a moving camera stutter
       inside.added.forEach(kitchen.prepare);
       await warmUp(renderer, scene, rig.camera);
       inside.show();
