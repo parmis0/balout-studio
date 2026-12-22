@@ -1,6 +1,7 @@
 import { formatNumber } from '../../shared/format.js';
 import { el } from './el.js';
 import { formatWhen } from './format.js';
+import { icon } from './icons.js';
 import { createPasswordForm } from './password-form.js';
 
 /** Own password, other devices and the people who may open the panel. */
@@ -132,6 +133,7 @@ export function createAccountPage({ call, showAlert, username, onSignedOut }) {
       el(
         'div',
         { class: 'person' },
+        el('span', { class: 'avatar', 'aria-hidden': 'true' }, person.username[0]),
         el('bdi', {}, person.username),
         el('span', { class: 'muted' }, person.isYou ? `شما، ${about}` : about),
         !isOnly && open,
@@ -154,14 +156,13 @@ export function createAccountPage({ call, showAlert, username, onSignedOut }) {
     view: el(
       'main',
       { class: 'account' },
-      el('h1', {}, 'حساب'),
-      status,
-      el('section', {}, el('h2', {}, 'رمز عبور'), passwordPlace),
-      el('section', {}, el('h2', {}, 'دستگاه‌ها'), devices),
+      el('header', { class: 'page-head' }, el('h1', {}, 'حساب'), status),
+      el('section', {}, el('h2', {}, icon('lock'), 'رمز عبور'), passwordPlace),
+      el('section', {}, el('h2', {}, icon('device'), 'دستگاه‌ها'), devices),
       el(
         'section',
         {},
-        el('h2', {}, 'چه کسانی وارد پنل می‌شوند'),
+        el('h2', {}, icon('people'), 'چه کسانی وارد پنل می‌شوند'),
         people,
         el(
           'p',

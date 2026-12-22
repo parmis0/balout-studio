@@ -8,6 +8,9 @@ import { createSessions, requireSameOrigin } from './session.js';
 import { parse } from './validation.js';
 
 const PAGE_SIZE = 20;
+const DAYS_SHOWN = 14;
+const DAY = 24 * 60 * 60 * 1000;
+const dayInIran = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' });
 const signInLimit = { max: 10, timeWindow: '15 minutes' };
 const messageLimit = { max: 30, timeWindow: '1 minute' };
 const notFound = () => new ApiError(404, 'not_found', 'این درخواست پیدا نشد.');
@@ -111,6 +114,18 @@ export async function adminRoutes(app, { db, content, bots, recoveryKey }) {
       ]);
       const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
       return { data: rows, meta: { total, page, pageCount, counts } };
+    });
+
+    /** Every one of the last days, oldest first, also those without a request. */
+    secured.get('/leads/days', async () => {
+      const now = Date.now();
+      const rows = await repository.countByDay(new Date(now - DAYS_SHOWN * DAY));
+      const totals = new Map(rows.map(({ day, total }) => [day, total]));
+      const data = Array.from({ length: DAYS_SHOWN }, (_, i) => {
+        const day = dayInIran.format(now - (DAYS_SHOWN - 1 - i) * DAY);
+        return { day, total: totals.get(day) ?? 0 };
+      });
+      return { data };
     });
 
     secured.get('/leads/:id', ({ params }) => leadWithHistory(parse('id', params).id));

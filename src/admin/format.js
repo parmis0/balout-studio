@@ -7,6 +7,17 @@ export const STATUS_LABELS = {
   spam: 'هرزنامه',
 };
 
+/** For the round picture beside a name. */
+export const initial = (name) => name.trim()[0] ?? '';
+
+/** What to say after a change of a request, by method and the first part of the path. */
+export const LEAD_CHANGES = {
+  'PATCH ': ({ status }) => `وضعیت شد: ${STATUS_LABELS[status]}`,
+  'POST notes': () => 'یادداشت ثبت شد.',
+  'DELETE notes': () => 'یادداشت حذف شد.',
+  'POST messages': () => 'پیام فرستاده شد.',
+};
+
 const timeZone = 'Asia/Tehran';
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone });
 const time = new Intl.DateTimeFormat('fa-IR', { timeZone, hour: '2-digit', minute: '2-digit' });

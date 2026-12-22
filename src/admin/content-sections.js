@@ -14,6 +14,7 @@ const MILLION = 'میلیون تومان';
 export const CONTENT_SECTIONS = [
   {
     id: 'business',
+    icon: 'shop',
     title: 'نام و تماس',
     about: 'نام، شماره‌ها، نشانی و ساعت کاری',
     anchor: '#contact',
@@ -37,6 +38,7 @@ export const CONTENT_SECTIONS = [
   },
   {
     id: 'prices',
+    icon: 'sum',
     title: 'قیمت و زمان',
     about: 'قیمت هر متر، سال ضمانت و هفته‌های ساخت',
     anchor: '#tiers',
@@ -52,6 +54,7 @@ export const CONTENT_SECTIONS = [
   },
   {
     id: 'hero',
+    icon: 'heading',
     title: 'اول صفحه',
     about: 'تیتر بزرگ و توضیح زیر آن',
     anchor: '#hero',
@@ -63,6 +66,7 @@ export const CONTENT_SECTIONS = [
   },
   {
     id: 'seo',
+    icon: 'search',
     title: 'گوگل',
     about: 'عنوان و توضیح در نتیجهٔ جست‌وجو',
     anchor: '#hero',
@@ -80,6 +84,7 @@ export const CONTENT_SECTIONS = [
   },
   {
     id: 'spaces',
+    icon: 'grid',
     title: 'خدمات',
     about: 'شش کابینتی که درشان باز می‌شود',
     anchor: '#spaces',
@@ -105,41 +110,8 @@ export const CONTENT_SECTIONS = [
     ],
   },
   {
-    id: 'tiers',
-    title: 'سطح‌های کیفیت',
-    about: 'مشخصات اقتصادی، استاندارد و لوکس',
-    anchor: '#tiers',
-    hasPlaceholders: true,
-    fields: [
-      {
-        type: 'list',
-        itemTitle: (item, index) => ['اقتصادی', 'استاندارد', 'لوکس'][index],
-        fields: [
-          text('audience', 'مناسب برای'),
-          text('door', 'جنس در'),
-          text('hardware', 'لولا و ریل'),
-          text('warranty', 'ضمانت'),
-          text('time', 'ساخت و نصب'),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'steps',
-    title: 'مراحل کار',
-    about: 'شش قدم از تماس تا تحویل',
-    anchor: '#process',
-    hasPlaceholders: true,
-    fields: [
-      {
-        type: 'list',
-        itemTitle: ({ title }) => title,
-        fields: [text('title', 'عنوان'), text('duration', 'زمان'), area('text', 'توضیح')],
-      },
-    ],
-  },
-  {
     id: 'gallery',
+    icon: 'photo',
     title: 'نمونه‌کار',
     about: 'عکس‌ها و مشخصات پروژه',
     anchor: '#work',
@@ -164,7 +136,44 @@ export const CONTENT_SECTIONS = [
     ],
   },
   {
+    id: 'tiers',
+    icon: 'levels',
+    title: 'سطح‌های کیفیت',
+    about: 'مشخصات اقتصادی، استاندارد و لوکس',
+    anchor: '#tiers',
+    hasPlaceholders: true,
+    fields: [
+      {
+        type: 'list',
+        itemTitle: (item, index) => ['اقتصادی', 'استاندارد', 'لوکس'][index],
+        fields: [
+          text('audience', 'مناسب برای'),
+          text('door', 'جنس در'),
+          text('hardware', 'لولا و ریل'),
+          text('warranty', 'ضمانت'),
+          text('time', 'ساخت و نصب'),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'steps',
+    icon: 'steps',
+    title: 'مراحل کار',
+    about: 'شش قدم از تماس تا تحویل',
+    anchor: '#process',
+    hasPlaceholders: true,
+    fields: [
+      {
+        type: 'list',
+        itemTitle: ({ title }) => title,
+        fields: [text('title', 'عنوان'), text('duration', 'زمان'), area('text', 'توضیح')],
+      },
+    ],
+  },
+  {
     id: 'promises',
+    icon: 'shield',
     title: 'تعهدها',
     about: 'چهار بند برگهٔ تعهدنامه',
     anchor: '#trust',
@@ -181,6 +190,7 @@ export const CONTENT_SECTIONS = [
   },
   {
     id: 'faq',
+    icon: 'question',
     title: 'سؤال‌ها',
     about: 'سؤال‌های متداول و جوابشان',
     anchor: '#faq',

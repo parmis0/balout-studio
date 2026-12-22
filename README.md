@@ -199,7 +199,7 @@ Against abuse: 20 requests per address in an hour, 3 per phone number a day (spa
 
 The panel uses `/api/v1/admin`, which needs its login cookie: `POST`, `GET` and `DELETE /session`; `PUT /password`; `DELETE /sessions/others`;
 `POST` and `PUT /recovery` (no cookie, needs `ADMIN_RECOVERY_KEY`); `GET /accounts`; `POST /accounts/:id/removal`;
-`GET /leads?status=&q=&page=`; `GET` and `PATCH /leads/:id`; `POST /leads/:id/notes`; `POST /leads/:id/messages`;
+`GET /leads?status=&q=&page=`; `GET /leads/days`; `GET` and `PATCH /leads/:id`; `POST /leads/:id/notes`; `POST /leads/:id/messages`;
 `GET /bots`; `PUT /bots/:platform`; `POST /bots/:platform/owner-link`, `/removal` and `/test`;
 `DELETE /leads/:id/notes/:noteId`; `GET /content`; `PUT` and `DELETE /content/:section`; `POST /images`
 (JPG, PNG or WebP, 10 MB at most). It allows 10 login attempts per address in 15 minutes.

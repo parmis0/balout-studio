@@ -1,15 +1,20 @@
 import { formatNumber } from '../../shared/format.js';
 import { el } from './el.js';
 import { createLeadDetail } from './lead-detail.js';
+import { icon } from './icons.js';
 import { createLeadList } from './lead-list.js';
+import { createOverview } from './overview.js';
+import { LEAD_CHANGES } from './format.js';
 import { goTo, readRoute } from './route.js';
 
 const SEARCH_DELAY = 300;
 
 /** The list of requests and the open one. `call` runs an API call below /admin. */
-export function createLeads({ call, showAlert, setTitle }) {
+export function createLeads({ call, showAlert, notify, setTitle }) {
   const list = createLeadList();
+  const overview = createOverview();
   const detail = createLeadDetail({ onChange: changeLead });
+  let hasDays = false;
   let shownList = null;
   let shownLead = null;
   let title = 'درخواست‌ها';
@@ -36,14 +41,29 @@ export function createLeads({ call, showAlert, setTitle }) {
         goTo({ page: String(meta.pageCount) }, { replace: true });
         return;
       }
+      const isOther = shownList !== key;
       shownList = key;
-      list.show(data, meta, readRoute());
+      list.show(data, meta, readRoute(), isOther);
+      overview.showCounts(meta.counts);
       const fresh = meta.counts.new ?? 0;
       title = `${fresh ? `(${formatNumber(fresh)}) ` : ''}درخواست‌ها`;
       setTitle(title);
+      summary.textContent = fresh
+        ? `${formatNumber(fresh)} درخواست جدید منتظر تماس شماست.`
+        : 'همهٔ درخواست‌ها رسیدگی شده‌اند.';
     } catch (error) {
       if (shownList === key) showAlert(error.message);
       else list.showError(error.message);
+    }
+  }
+
+  /** Only an extra: without it the list still works, so a failure is not shown. */
+  async function loadDays() {
+    try {
+      overview.showDays((await call('GET', '/leads/days')).data);
+    } catch {
+      // The next refresh tries again.
+      overview.hideDays();
     }
   }
 
@@ -53,6 +73,7 @@ export function createLeads({ call, showAlert, setTitle }) {
       detail.clear();
       return;
     }
+    detail.showWaiting();
     detail.setBusy(true);
     try {
       const { data } = await call('GET', `/leads/${encodeURIComponent(id)}`);
@@ -75,6 +96,7 @@ export function createLeads({ call, showAlert, setTitle }) {
       const answer = await call(method, `/leads/${id}${path}`, data);
       if (shownLead === id) detail.show(answer.data);
       loadList();
+      notify(LEAD_CHANGES[`${method} ${path.split('/')[1] ?? ''}`](data));
       return true;
     } catch (error) {
       showAlert(error.message);
@@ -83,6 +105,8 @@ export function createLeads({ call, showAlert, setTitle }) {
       if (shownLead === id) detail.setBusy(false);
     }
   }
+
+  const summary = el('p', { class: 'muted', role: 'status' });
 
   let searchTimer;
   const search = el('input', {
@@ -99,12 +123,21 @@ export function createLeads({ call, showAlert, setTitle }) {
       );
     },
   });
-  list.view.prepend(search);
+  list.view.prepend(el('div', { class: 'search-field' }, icon('search'), search));
 
   return {
-    view: el('main', {}, list.view, detail.view),
+    view: el(
+      'main',
+      {},
+      el('header', { class: 'page-head' }, el('h1', {}, 'درخواست‌ها'), summary),
+      overview.view,
+      list.view,
+      detail.view,
+    ),
 
     show(route) {
+      if (!hasDays) loadDays();
+      hasDays = true;
       setTitle(title);
       if (document.activeElement !== search) search.value = route.q;
       if (shownList === listKey(route)) list.markOpen(route);
@@ -112,7 +145,10 @@ export function createLeads({ call, showAlert, setTitle }) {
       if (shownLead !== route.lead) loadLead(route.lead);
     },
 
-    refresh: loadList,
+    refresh() {
+      loadList();
+      loadDays();
+    },
     stop: () => clearTimeout(searchTimer),
   };
 }

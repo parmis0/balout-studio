@@ -1,12 +1,20 @@
 import { LEAD_STATUSES } from '../../shared/lead-status.js';
 import { formatNumber } from '../../shared/format.js';
 import { el } from './el.js';
-import { formatWhen, STATUS_LABELS } from './format.js';
+import { formatWhen, initial, STATUS_LABELS } from './format.js';
+import { icon } from './icons.js';
+import { rise } from './motion.js';
 import { routeLink } from './route.js';
 
 export function createLeadList() {
   const tabs = el('nav', { class: 'tabs', 'aria-label': 'وضعیت درخواست‌ها' });
-  const list = el('ul', { class: 'leads' });
+  const waiting = () =>
+    el(
+      'li',
+      { class: 'waiting', 'aria-hidden': 'true' },
+      Array.from({ length: 3 }, () => el('span', {})),
+    );
+  const list = el('ul', { class: 'leads' }, Array.from({ length: 6 }, waiting));
   const message = el('p', { class: 'list-note', role: 'status' });
   const pager = el('nav', { class: 'pager', 'aria-label': 'صفحه‌ها' });
 
@@ -33,6 +41,7 @@ export function createLeadList() {
           'data-id': lead.id,
           'aria-current': lead.id === openId && 'true',
         },
+        el('span', { class: 'avatar', 'aria-hidden': 'true' }, initial(lead.name)),
         el('strong', {}, lead.name),
         el('time', { datetime: lead.createdAt }, formatWhen(lead.createdAt)),
         el(
@@ -41,6 +50,7 @@ export function createLeadList() {
           [lead.projectType, lead.area].filter(Boolean).join('، '),
         ),
         el('span', { class: 'status' }, STATUS_LABELS[lead.status]),
+        icon('next'),
       ),
     );
 
@@ -50,10 +60,30 @@ export function createLeadList() {
     return 'هنوز درخواستی نرسیده است. درخواست‌های فرم سایت همین‌جا می‌آیند.';
   }
 
-  return {
-    view: el('section', { class: 'list', 'aria-label': 'درخواست‌ها' }, tabs, message, list, pager),
+  const view = el(
+    'section',
+    { class: 'list', 'aria-label': 'درخواست‌ها' },
+    tabs,
+    message,
+    list,
+    pager,
+  );
 
-    show(leads, { page, pageCount, counts }, route) {
+  /** Beside an open request the list scrolls on its own; brings the open one into it. */
+  function showOpen() {
+    const open = list.querySelector('[aria-current]');
+    if (!open) return;
+    const [box, row] = [view.getBoundingClientRect(), open.getBoundingClientRect()];
+    if (row.top < box.top || row.bottom > box.bottom) {
+      view.scrollTop += row.top - box.top - box.height / 3;
+    }
+  }
+
+  return {
+    view,
+
+    /** `isOther`: not the same list as before, so its rows come in one after the other. */
+    show(leads, { page, pageCount, counts }, route, isOther) {
       const all = Object.entries(counts).reduce(
         (sum, [status, total]) => (status === 'spam' ? sum : sum + total),
         0,
@@ -65,6 +95,7 @@ export function createLeadList() {
         ),
       );
       list.replaceChildren(...leads.map((lead) => row(lead, route.lead)));
+      if (isOther) [...list.children].slice(0, 12).forEach((item, i) => rise(item, i * 35));
       message.textContent = leads.length ? '' : emptyText(route);
 
       pager.replaceChildren();
@@ -82,9 +113,11 @@ export function createLeadList() {
         if (link.dataset.id === route.lead) link.setAttribute('aria-current', 'true');
         else link.removeAttribute('aria-current');
       }
+      showOpen();
     },
 
     showError(text) {
+      list.replaceChildren();
       message.textContent = text;
     },
   };

@@ -312,6 +312,24 @@ describe('accounts', () => {
 });
 
 describe('requests', () => {
+  test('are counted per day in Iran, with empty days and without spam', async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    await storeLead();
+    await storeLead();
+    await storeLead({ status: 'spam' });
+    await storeLead({ createdAt: new Date(Date.now() - 3 * DAY) });
+    await storeLead({ createdAt: new Date(Date.now() - 20 * DAY) });
+    const { data } = (await call('GET', '/leads/days')).json();
+    assert.deepEqual(
+      data.map(({ total }) => total),
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2],
+    );
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format();
+    assert.equal(data.at(-1).day, today);
+    cookie = null;
+    assert.equal((await call('GET', '/leads/days')).statusCode, 401);
+  });
+
   test('are listed newest first, with counts and without spam', async () => {
     await storeLead({ name: 'قدیمی', createdAt: new Date(Date.now() - 1000) });
     await storeLead({ name: 'تازه' });

@@ -1,6 +1,7 @@
 import { SITE } from '../content.js';
 import { callApi } from '../lib/api.js';
 import { el } from './el.js';
+import { play } from './motion.js';
 
 export function createSignIn({ onSignedIn, onForgotten }) {
   const note = el('p', { class: 'form-error', role: 'alert' });
@@ -35,6 +36,11 @@ export function createSignIn({ onSignedIn, onForgotten }) {
       note.textContent = error.message;
       submit.disabled = false;
       password.select();
+      play(
+        view,
+        [0, -8, 7, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+        { duration: 380, easing: 'ease-out' },
+      );
     }
   }
 

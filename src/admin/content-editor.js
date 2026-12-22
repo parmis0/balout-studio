@@ -3,8 +3,11 @@ import { confirmButton } from './confirm-button.js';
 import { el } from './el.js';
 import { createFields } from './fields.js';
 import { formatWhen } from './format.js';
+import { icon } from './icons.js';
+import { rise } from './motion.js';
 import { routeLink } from './route.js';
 import { createSearchPreview } from './search-preview.js';
+import { sectionPreviews } from './section-previews.js';
 import { uploadPhoto } from './upload-photo.js';
 
 /** Value of `edit` in the address while no section is open. */
@@ -15,13 +18,20 @@ const drafts = new Map();
 
 /** Texts, prices and photos of the site. `call` runs an API call below /admin. */
 export function createContentEditor({ call, showAlert }) {
-  const menu = el('nav', { class: 'list edit-menu', 'aria-label': 'بخش‌های سایت' });
+  const menu = el(
+    'nav',
+    { class: 'edit-menu', 'aria-label': 'بخش‌های سایت' },
+    CONTENT_SECTIONS.map(({ id }) =>
+      el('span', { class: `section waiting is-${id}`, 'aria-hidden': 'true' }),
+    ),
+  );
   const page = el('section', { class: 'detail', 'aria-label': 'ویرایش', tabindex: '-1' });
   let stored = null; // answer of the server: { sections, changes }
   let open = null; // the section on the page
   let status = null;
   let form = null;
   let preview = null;
+  let undo = null;
 
   const updatePreview = () => preview?.update({ ...stored.sections, [open.id]: open.value });
 
@@ -31,7 +41,10 @@ export function createContentEditor({ call, showAlert }) {
       updatePreview();
       const isNewDraft = !drafts.has(open.id);
       drafts.set(open.id, open.value);
-      if (isNewDraft) drawMenu();
+      if (isNewDraft) {
+        drawMenu();
+        drawUndo();
+      }
     },
     redraw: drawForm,
     upload,
@@ -40,18 +53,21 @@ export function createContentEditor({ call, showAlert }) {
   /* ---------- drawing ---------- */
 
   function drawMenu() {
+    const previews = sectionPreviews(stored.sections);
     menu.replaceChildren(
-      ...CONTENT_SECTIONS.map(({ id, title, about }) =>
+      ...CONTENT_SECTIONS.map(({ id, title, about, icon: name }) =>
         el(
           'a',
           {
-            class: 'lead',
+            class: `section is-${id}`,
             href: routeLink({ edit: id }),
             'aria-current': id === open?.id && 'true',
           },
+          icon(name),
           el('strong', {}, title),
           drafts.has(id) && el('span', { class: 'status' }, 'ذخیره نشده'),
-          el('span', { class: 'lead-what' }, about),
+          el('span', { class: 'about' }, about),
+          el('span', { class: 'preview' }, previews[id]),
         ),
       ),
     );
@@ -72,15 +88,35 @@ export function createContentEditor({ call, showAlert }) {
       'نوشته‌های داخل آکولاد خودشان پر می‌شوند: {ضمانت}، {ساخت}، {قیمت اقتصادی}، {قیمت استاندارد}، {قیمت لوکس}، {شهر} و {برند}. عددشان را در بخش «قیمت و زمان» عوض کنید.',
     );
 
+  /** The ways back, as soon as there is something to take back. */
+  function drawUndo() {
+    const { id } = open;
+    undo.replaceChildren(
+      ...[
+        drafts.has(id) &&
+          confirmButton('دور ریختن تغییرات ذخیره‌نشده', discard, 'مطمئنید؟ دوباره بزنید'),
+        stored.changes[id] &&
+          confirmButton('برگشتن به متن اولیهٔ سایت', reset, 'مطمئنید؟ دوباره بزنید'),
+      ].filter(Boolean),
+    );
+  }
+
   function drawPage() {
     const { id, title, intro, hasPlaceholders, anchor } = open;
     const change = stored.changes[id];
     status = el('span', { role: 'status' }, drafts.has(id) ? 'ذخیره نشده است.' : '');
     form = el('div', { class: 'edit-fields' });
     preview = open.hasSearchPreview ? createSearchPreview() : null;
+    undo = el('p', { class: 'edit-reset' });
+    drawUndo();
     updatePreview();
     page.replaceChildren(
-      el('a', { class: 'back', href: routeLink({ edit: EDIT_MENU }) }, 'بازگشت به بخش‌ها'),
+      el(
+        'a',
+        { class: 'back', href: routeLink({ edit: EDIT_MENU }) },
+        icon('back'),
+        'بازگشت به بخش‌ها',
+      ),
       el('h1', {}, title),
       el(
         'p',
@@ -103,13 +139,7 @@ export function createContentEditor({ call, showAlert }) {
           el('a', { href: `./${anchor}`, target: '_blank' }, 'دیدن در سایت'),
         ),
       ),
-      el(
-        'p',
-        { class: 'edit-reset' },
-        drafts.has(id) &&
-          confirmButton('دور ریختن تغییرات ذخیره‌نشده', discard, 'مطمئنید؟ دوباره بزنید'),
-        change && confirmButton('برگشتن به متن اولیهٔ سایت', reset, 'مطمئنید؟ دوباره بزنید'),
-      ),
+      undo,
     );
     drawForm();
   }
@@ -205,19 +235,34 @@ export function createContentEditor({ call, showAlert }) {
   }
 
   return {
-    view: el('main', {}, menu, page),
+    view: el(
+      'main',
+      {},
+      el(
+        'header',
+        { class: 'page-head' },
+        el('h1', {}, 'محتوای سایت'),
+        el('p', { class: 'muted' }, 'یک بخش را باز کنید، تغییر بدهید و ذخیره کنید.'),
+      ),
+      menu,
+      page,
+    ),
 
     async show(id) {
       if (!stored) {
         try {
           stored = (await call('GET', '/content')).data;
         } catch (error) {
-          page.replaceChildren(el('p', { class: 'detail-empty', role: 'alert' }, error.message));
+          // On phones, and without an open section, only one of the two is on the page.
+          for (const place of [menu, page]) {
+            place.replaceChildren(el('p', { class: 'detail-empty', role: 'alert' }, error.message));
+          }
           return;
         }
       }
       if (open && open.id === id) return;
       openSection(id);
+      [...page.children].slice(0, 6).forEach((part, i) => rise(part, i * 45));
       scrollTo(0, 0);
     },
 

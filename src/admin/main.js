@@ -43,9 +43,13 @@ function showFirstPassword({ username }) {
     el(
       'main',
       { class: 'sign-in' },
-      el('h1', {}, 'رمز خودتان را بگذارید'),
-      el('p', {}, 'رمزی که به شما داده‌اند موقت است. از این به بعد فقط خودتان رمز را می‌دانید.'),
-      form,
+      el(
+        'div',
+        {},
+        el('h1', {}, 'رمز خودتان را بگذارید'),
+        el('p', {}, 'رمزی که به شما داده‌اند موقت است. از این به بعد فقط خودتان رمز را می‌دانید.'),
+        form,
+      ),
     ),
   );
   form.querySelector('input:not([hidden])').focus();
@@ -74,8 +78,12 @@ async function start() {
       el(
         'main',
         { class: 'sign-in' },
-        el('p', { role: 'alert' }, error.message),
-        el('button', { class: 'btn btn-gold', type: 'button', onClick: start }, 'تلاش دوباره'),
+        el(
+          'div',
+          {},
+          el('p', { role: 'alert' }, error.message),
+          el('button', { class: 'btn btn-gold', type: 'button', onClick: start }, 'تلاش دوباره'),
+        ),
       ),
     );
   }

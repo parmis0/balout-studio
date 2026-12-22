@@ -228,6 +228,16 @@ export const createAdminRepository = (db) => ({
     return Object.fromEntries(rows.map(({ status, total }) => [status, total]));
   },
 
+  /** Requests per day in Iran, without spam: [{ day: '2026-12-22', total: 3 }]. Days without any are missing. */
+  countByDay(since) {
+    const day = sql`to_char(${leads.createdAt} at time zone 'Asia/Tehran', 'YYYY-MM-DD')`;
+    return db
+      .select({ day: day.as('day'), total: count() })
+      .from(leads)
+      .where(and(ne(leads.status, 'spam'), gt(leads.createdAt, since)))
+      .groupBy(sql`1`);
+  },
+
   async findLead(id) {
     const [[lead], events] = await Promise.all([
       db.select(detailColumns).from(leads).where(eq(leads.id, id)),

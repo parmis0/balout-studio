@@ -4,8 +4,11 @@ import { createAccountPage } from './account.js';
 import { createBotsPage } from './bots.js';
 import { createContentEditor, EDIT_MENU } from './content-editor.js';
 import { el } from './el.js';
+import { icon } from './icons.js';
 import { createLeads } from './leads.js';
+import { morph } from './motion.js';
 import { readRoute, routeLink } from './route.js';
+import { createToast } from './toast.js';
 
 const REFRESH_EVERY = 60_000;
 
@@ -34,7 +37,8 @@ export function createPanel({ username, onSignedOut }) {
   const setTitle = (title) => {
     document.title = `${title} | ${SITE.brand}`;
   };
-  const leads = createLeads({ call, showAlert, setTitle });
+  const toast = createToast();
+  const leads = createLeads({ call, showAlert, notify: toast.show, setTitle });
   const editor = createContentEditor({ call, showAlert });
   const bots = createBotsPage({ call, showAlert });
   const account = createAccountPage({ call, showAlert, username, onSignedOut });
@@ -48,11 +52,28 @@ export function createPanel({ username, onSignedOut }) {
     }
   }
 
-  const leadsLink = el('a', {}, 'درخواست‌ها');
-  const editLink = el('a', {}, 'محتوای سایت');
-  const botsLink = el('a', {}, 'ربات‌ها');
-  const accountLink = el('a', {}, 'حساب');
+  const leadsLink = el('a', {}, icon('inbox'), 'درخواست‌ها');
+  const editLink = el('a', {}, icon('layout'), 'محتوای سایت');
+  const botsLink = el('a', {}, icon('chat'), 'ربات‌ها');
+  const accountLink = el('a', {}, icon('person'), 'حساب');
   const place = el('div');
+  // The line under the menu, which slides to where you are.
+  const line = el('span', { class: 'bar-line' });
+  const nav = el(
+    'nav',
+    { class: 'bar-nav', 'aria-label': 'پنل' },
+    leadsLink,
+    editLink,
+    botsLink,
+    accountLink,
+    line,
+  );
+  function moveLine() {
+    const link = nav.querySelector('[data-current]');
+    if (!link) return;
+    line.style.width = `${link.offsetWidth}px`;
+    line.style.transform = `translateX(${link.offsetLeft}px)`;
+  }
   const view = el(
     'div',
     { class: 'admin' },
@@ -60,23 +81,17 @@ export function createPanel({ username, onSignedOut }) {
       'header',
       { class: 'bar' },
       el('a', { class: 'bar-brand', href: './', target: '_blank' }, SITE.brand),
-      el(
-        'nav',
-        { class: 'bar-nav', 'aria-label': 'پنل' },
-        leadsLink,
-        editLink,
-        botsLink,
-        accountLink,
-      ),
+      nav,
       el(
         'p',
         { class: 'bar-user' },
         el('bdi', {}, username),
-        el('button', { type: 'button', class: 'link', onClick: signOut }, 'خروج'),
+        el('button', { type: 'button', class: 'link', onClick: signOut }, icon('exit'), 'خروج'),
       ),
     ),
     alert,
     place,
+    toast.view,
   );
 
   function followRoute() {
@@ -95,6 +110,7 @@ export function createPanel({ username, onSignedOut }) {
     editLink.toggleAttribute('data-current', isEditing);
     botsLink.toggleAttribute('data-current', isBots);
     accountLink.toggleAttribute('data-current', isAccount);
+    moveLine();
     // Phones show the list or what was opened from it.
     view.classList.toggle('has-open', isEditing ? route.edit !== EDIT_MENU : Boolean(route.lead));
 
@@ -118,7 +134,25 @@ export function createPanel({ username, onSignedOut }) {
     if (document.visibilityState === 'visible' && !edit && !isAccount && !isBots) leads.refresh();
   };
   const { signal } = stopped;
-  addEventListener('hashchange', followRoute, { signal });
+  /** Opening something from a list and closing it again moves the list aside and back. */
+  function changeRoute() {
+    const { account: isAccount, bots: isBots, edit, lead } = readRoute();
+    const willOpen = !isAccount && !isBots && (edit ? edit !== EDIT_MENU : Boolean(lead));
+    const isSamePage = nav.querySelector('[data-current]') === (edit ? editLink : leadsLink);
+    if (isSamePage && !isAccount && !isBots && willOpen !== view.classList.contains('has-open')) {
+      // Coming back is not a new visit: the page does not build itself up again.
+      view.classList.toggle('is-back', !willOpen);
+      morph(followRoute);
+    } else {
+      if (!isSamePage) view.classList.remove('is-back');
+      followRoute();
+    }
+  }
+  addEventListener('hashchange', changeRoute, { signal });
+  // The menu changes its width with the window and when the font has arrived.
+  const sizes = new ResizeObserver(moveLine);
+  sizes.observe(nav);
+  signal.addEventListener('abort', () => sizes.disconnect());
   document.addEventListener('visibilitychange', refresh, { signal });
   const timer = setInterval(refresh, REFRESH_EVERY);
   signal.addEventListener('abort', () => {
