@@ -124,6 +124,12 @@ export const adminSessions = pgTable('admin_sessions', {
   lastUsedAt: timestamp('last_used_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Keys for a forgotten password (ADMIN_RECOVERY_KEY) that were used, as SHA-256; each works once. */
+export const usedRecoveryKeys = pgTable('used_recovery_keys', {
+  keyHash: text('key_hash').primaryKey(),
+  usedAt: timestamp('used_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** History of a request: notes of the team, changes of status and messages sent through the bot. */
 export const leadEvents = pgTable(
   'lead_events',

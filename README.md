@@ -102,6 +102,9 @@ The link holds a secret code that works once, within 7 days.
    again with the same username sets a new password and signs that person out everywhere.
 2. Start the site and open `/admin`, for example http://localhost:5173/admin.
 
+Forgot the name or the password? Set `ADMIN_RECOVERY_KEY` (32 or more random characters) on the server, restart
+it and use the link on the sign-in page. A key works once; remove it afterwards.
+
 Customers who use the bot see the status of their request there.
 
 - Several people can have an account, all with the same rights. Say `y` when the command asks whether the
@@ -195,7 +198,7 @@ Against abuse: 20 requests per address in an hour, 3 per phone number a day (spa
 (marks the request as spam instead of dropping it), JSON only, 16 kB at most.
 
 The panel uses `/api/v1/admin`, which needs its login cookie: `POST`, `GET` and `DELETE /session`; `PUT /password`; `DELETE /sessions/others`;
-`GET /accounts`; `POST /accounts/:id/removal`;
+`POST` and `PUT /recovery` (no cookie, needs `ADMIN_RECOVERY_KEY`); `GET /accounts`; `POST /accounts/:id/removal`;
 `GET /leads?status=&q=&page=`; `GET` and `PATCH /leads/:id`; `POST /leads/:id/notes`; `POST /leads/:id/messages`;
 `GET /bots`; `PUT /bots/:platform`; `POST /bots/:platform/owner-link`, `/removal` and `/test`;
 `DELETE /leads/:id/notes/:noteId`; `GET /content`; `PUT` and `DELETE /content/:section`; `POST /images`

@@ -2,6 +2,7 @@ import { botAdminRoutes } from '../bot/routes.js';
 import { contentAdminRoutes } from '../content/routes.js';
 import { ApiError } from '../lib/errors.js';
 import { createAccounts } from './accounts.js';
+import { createRecovery } from './recovery.js';
 import { createAdminRepository } from './repository.js';
 import { createSessions, requireSameOrigin } from './session.js';
 import { parse } from './validation.js';
@@ -13,11 +14,12 @@ const notFound = () => new ApiError(404, 'not_found', 'این درخواست پ�
 
 const describe = ({ username, mustChangePassword }) => ({ username, mustChangePassword });
 
-/** Everything below /api/v1/admin. Only signing in works without a session. */
-export async function adminRoutes(app, { db, content, bots }) {
+/** Everything below /api/v1/admin. Only signing in and recovery work without a session. */
+export async function adminRoutes(app, { db, content, bots, recoveryKey }) {
   const repository = createAdminRepository(db);
   const sessions = createSessions(repository);
   const accounts = createAccounts(repository);
+  const recovery = createRecovery(repository, recoveryKey);
 
   app.addHook('onRequest', requireSameOrigin);
   app.addHook('onSend', async (request, reply) => {
@@ -27,6 +29,17 @@ export async function adminRoutes(app, { db, content, bots }) {
   app.post('/session', { config: { rateLimit: signInLimit } }, async (request, reply) => {
     const credentials = parse('credentials', request.body);
     return { data: describe(await sessions.signIn(request, reply, credentials)) };
+  });
+
+  app.post('/recovery', { config: { rateLimit: signInLimit } }, async (request) => ({
+    data: { usernames: await recovery.listNames(parse('recoveryKey', request.body)) },
+  }));
+
+  app.put('/recovery', { config: { rateLimit: signInLimit } }, async (request, reply) => {
+    const admin = await recovery.reset(parse('recovery', request.body));
+    await sessions.start(request, reply, admin);
+    request.log.warn({ ip: request.ip }, 'Password of the panel set with the recovery key');
+    return { data: describe(admin) };
   });
 
   await app.register(async (secured) => {

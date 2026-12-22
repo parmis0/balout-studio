@@ -166,9 +166,9 @@ export function createAccountPage({ call, showAlert, username, onSignedOut }) {
         el(
           'p',
           { class: 'hint' },
-          'برای امنیت بیشتر، حساب تازه و رمز فراموش‌شده فقط روی خود سرور و با دستور ',
+          'برای امنیت بیشتر، حساب تازه فقط روی خود سرور و با دستور ',
           el('bdi', {}, 'npm run admin:create'),
-          ' ساخته می‌شود.',
+          ' ساخته می‌شود. راه رمز فراموش‌شده در صفحهٔ ورود است.',
         ),
       ),
     ),

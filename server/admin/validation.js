@@ -14,6 +14,16 @@ const schemas = {
     currentPassword: z.string().min(1).max(200),
     newPassword: z.string().min(1).max(200),
   }),
+  recoveryKey: z.object({ key: z.string().trim().min(1).max(200) }),
+  recovery: z.object({
+    key: z.string().trim().min(1).max(200),
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9._-]{2,60}$/),
+    newPassword: z.string().min(1).max(200),
+  }),
   confirmation: z.object({ currentPassword: z.string().min(1).max(200) }),
   list: z.object({
     status: z.enum(LEAD_STATUSES).optional(),

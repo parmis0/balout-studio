@@ -35,6 +35,7 @@ export async function buildApp({
   bots = null,
   trustProxy = '',
   siteUrl = null,
+  recoveryKey = null,
   logLevel = 'info',
   serveSite = false,
 }) {
@@ -78,7 +79,7 @@ export async function buildApp({
   await app.register(leadRoutes, { prefix: '/api/v1', db, bots });
   const getPageData = createPageData(content, bots);
   await app.register(contentRoutes, { prefix: '/api/v1', content, getPageData });
-  await app.register(adminRoutes, { prefix: '/api/v1/admin', db, content, bots });
+  await app.register(adminRoutes, { prefix: '/api/v1/admin', db, content, bots, recoveryKey });
   const hasSite = serveSite && (await registerSite(app, { content, getPageData, siteUrl }));
   if (!hasSite) app.setNotFoundHandler(handleNotFound);
 

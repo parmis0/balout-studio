@@ -20,6 +20,7 @@ const app = await buildApp({
   bots,
   trustProxy: config.trustProxy,
   siteUrl: config.siteUrl,
+  recoveryKey: config.recoveryKey,
   logLevel: config.logLevel,
   serveSite: true,
 });

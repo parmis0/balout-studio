@@ -50,6 +50,13 @@
       "when": 1797944913752,
       "tag": "0006_keep_owner_links",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797945839260,
+      "tag": "0007_add_admin_recovery",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import { $ } from '../lib/dom.js';
 import { el } from './el.js';
 import { createPanel } from './panel.js';
 import { createPasswordForm } from './password-form.js';
+import { createRecovery } from './recovery.js';
 import { createSignIn } from './sign-in.js';
 
 const app = $('#app');
@@ -12,9 +13,16 @@ function showSignIn() {
   panel?.stop();
   panel = null;
   document.title = 'ورود به پنل';
-  const signIn = createSignIn({ onSignedIn: showPanel });
+  const signIn = createSignIn({ onSignedIn: showPanel, onForgotten: showRecovery });
   app.replaceChildren(signIn.view);
   signIn.focus();
+}
+
+function showRecovery() {
+  document.title = 'بازیابی ورود';
+  const recovery = createRecovery({ onSignedIn: showPanel, onClose: showSignIn });
+  app.replaceChildren(recovery.view);
+  recovery.start();
 }
 
 /** For an account with a temporary password: nothing else opens before it is replaced. */

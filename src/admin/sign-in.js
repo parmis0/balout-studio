@@ -2,7 +2,7 @@ import { SITE } from '../content.js';
 import { callApi } from '../lib/api.js';
 import { el } from './el.js';
 
-export function createSignIn({ onSignedIn }) {
+export function createSignIn({ onSignedIn, onForgotten }) {
   const note = el('p', { class: 'form-error', role: 'alert' });
   const username = el('input', {
     name: 'username',
@@ -49,6 +49,11 @@ export function createSignIn({ onSignedIn }) {
       el('label', {}, 'رمز عبور', password),
       note,
       submit,
+      el(
+        'button',
+        { type: 'button', class: 'link', onClick: onForgotten },
+        'نام کاربری یا رمز را فراموش کرده‌ام',
+      ),
     ),
   );
   return { view, focus: () => username.focus() };

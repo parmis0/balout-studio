@@ -4,6 +4,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import { hashPassword, verifyPassword } from '../admin/password.js';
 import { createAdminRepository } from '../admin/repository.js';
 import { buildApp } from '../app.js';
+import { loadConfig } from '../config.js';
 import { openDatabase } from '../db/client.js';
 import { admins, adminSessions, leads } from '../db/schema.js';
 
@@ -383,5 +384,69 @@ describe('requests', () => {
     assert.equal((await call('GET', '/leads?page=0')).statusCode, 422);
     const missing = `/leads/${randomUUID()}/notes`;
     assert.equal((await call('POST', missing, { payload: { text: 'x' } })).statusCode, 404);
+  });
+});
+
+describe('a forgotten name or password', () => {
+  const KEY = 'k'.repeat(40);
+  const NEW_PASSWORD = 'seven quiet lamps';
+  let server;
+  const recover = (method, payload, headers = { 'sec-fetch-site': 'same-origin' }) =>
+    server.inject({
+      method,
+      url: '/api/v1/admin/recovery',
+      payload,
+      headers,
+      remoteAddress: `10.2.0.${++visitor % 250}`,
+    });
+  const errorOf = async (response) => (await response).json().error;
+  const open = async (recoveryKey) => {
+    await server?.close();
+    server = await buildApp({ db: database.db, recoveryKey, logLevel: 'silent' });
+  };
+  after(() => server.close());
+
+  test('without a key on the server nothing opens', async () => {
+    await open(null);
+    assert.equal((await errorOf(recover('POST', { key: KEY }))).code, 'recovery_off');
+    const attempt = { key: KEY, username: 'sara', newPassword: NEW_PASSWORD };
+    assert.equal((await errorOf(recover('PUT', attempt))).code, 'recovery_off');
+    const keyOf = (value) => loadConfig({ ADMIN_RECOVERY_KEY: value }).recoveryKey;
+    assert.deepEqual([keyOf(''), keyOf('short'), keyOf(` ${KEY} `)], [null, null, KEY]);
+  });
+
+  test('a wrong key shows no names, and other sites cannot use a right one', async () => {
+    await open(KEY);
+    const refused = await recover('POST', { key: 'x'.repeat(40) });
+    assert.equal(refused.statusCode, 422);
+    assert.doesNotMatch(refused.body, /sara/);
+    const foreign = await recover('POST', { key: KEY }, { 'sec-fetch-site': 'cross-site' });
+    assert.equal(foreign.statusCode, 403);
+  });
+
+  test('the key shows the names, sets a password once and ends old sessions', async () => {
+    await open(KEY);
+    assert.ok((await recover('POST', { key: KEY })).json().data.usernames.includes('sara'));
+    const attempt = { key: KEY, username: 'sara', newPassword: NEW_PASSWORD };
+    const fieldOf = async (changes) =>
+      (await errorOf(recover('PUT', { ...attempt, ...changes }))).details[0].field;
+    // Mistakes do not use the key up.
+    assert.equal(await fieldOf({ username: 'nobody' }), 'username');
+    assert.equal(await fieldOf({ newPassword: 'short' }), 'newPassword');
+
+    const both = await Promise.all([recover('PUT', attempt), recover('PUT', attempt)]);
+    assert.deepEqual(both.map(({ statusCode }) => statusCode).sort(), [200, 422]);
+    const done = both.find(({ statusCode }) => statusCode === 200);
+    assert.match(done.headers['set-cookie'], /HttpOnly/);
+    assert.equal((await call('GET', '/session')).statusCode, 401);
+    assert.equal((await signIn()).response.statusCode, 401);
+    assert.equal(
+      (await signIn({ username: 'sara', password: NEW_PASSWORD })).response.statusCode,
+      200,
+    );
+    assert.equal((await errorOf(recover('POST', { key: KEY }))).details[0].field, 'key');
+
+    const hash = await hashPassword(ACCOUNT.password);
+    await createAdminRepository(database.db).saveAdmin(ACCOUNT.username, hash);
   });
 });

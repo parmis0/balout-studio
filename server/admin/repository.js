@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gt, lt, ne, or, sql } from 'drizzle-orm';
 import { normalizePhone, toLatinDigits } from '../../shared/phone.js';
-import { adminSessions, admins, leadEvents, leads } from '../db/schema.js';
+import { adminSessions, admins, leadEvents, leads, usedRecoveryKeys } from '../db/schema.js';
 
 const listColumns = {
   id: leads.id,
@@ -65,6 +65,39 @@ export const createAdminRepository = (db) => ({
         .onConflictDoUpdate({ target: admins.username, set: { passwordHash, mustChangePassword } })
         .returning({ id: admins.id });
       await tx.delete(adminSessions).where(eq(adminSessions.adminId, admin.id));
+    });
+  },
+
+  async isRecoveryKeyUsed(keyHash) {
+    const found = await db
+      .select()
+      .from(usedRecoveryKeys)
+      .where(eq(usedRecoveryKeys.keyHash, keyHash));
+    return found.length > 0;
+  },
+
+  /** 'done', 'used' for a key that worked before, or 'missing'. Only the first account may be new. */
+  recoverAdmin({ keyHash, username, passwordHash }) {
+    return db.transaction(async (tx) => {
+      const all = await tx.select({ id: admins.id, username: admins.username }).from(admins);
+      const known = all.find((admin) => admin.username === username);
+      if (!known && all.length) return 'missing';
+      const marked = await tx
+        .insert(usedRecoveryKeys)
+        .values({ keyHash })
+        .onConflictDoNothing()
+        .returning();
+      if (!marked.length) return 'used';
+      if (!known) {
+        await tx.insert(admins).values({ username, passwordHash });
+        return 'done';
+      }
+      await tx
+        .update(admins)
+        .set({ passwordHash, mustChangePassword: false })
+        .where(eq(admins.id, known.id));
+      await tx.delete(adminSessions).where(eq(adminSessions.adminId, known.id));
+      return 'done';
     });
   },
 
