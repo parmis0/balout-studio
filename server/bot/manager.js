@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { ApiError } from '../lib/errors.js';
 import { createSecretBox } from '../lib/secret-box.js';
@@ -11,6 +11,14 @@ import { createBotRepository } from './repository.js';
 
 const OWNER_LINK_LIFETIME = 15 * 60 * 1000;
 const LONGEST_STOP = 3000;
+// How long a visitor or the panel waits at most for a messenger, on a server that may sleep right after.
+const LONGEST_WAIT = 5000;
+const REFRESH_EVERY = 60_000;
+const LOOKUP_EVERY = 5000;
+
+const hash = (text) => createHash('sha256').update(text).digest('hex');
+const isSame = (a, b) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
+const atMost = (time, promise) => Promise.race([promise, wait(time, null, { ref: false })]);
 
 const wrongToken = (message) =>
   new ApiError(422, 'validation_error', message, [{ field: 'token', message }]);
@@ -19,13 +27,22 @@ const wrongToken = (message) =>
  * All bots of the site, one per messenger: starts them, connects and disconnects them from the admin
  * panel, and carries messages between them. A bot can also come from the server's own settings,
  * `envBot`: { token, platform, ownerId }. What is set in the panel wins.
+ *
+ * With `webhookBase` (see index.js) several servers may run at once and each may sleep at any moment.
+ * So nothing that matters is only in memory, and what the panel changed on another server is looked up.
  */
-export async function createBots({ db, getContent, envBot = null, secretKey = null, fetch }) {
+export async function createBots({
+  db,
+  getContent,
+  envBot = null,
+  secretKey = null,
+  webhookBase = null,
+  fetch,
+}) {
   const repository = createBotRepository(db);
   const box = secretKey && createSecretBox(secretKey);
   const running = new Map(); // platform -> bot
   const settings = new Map(); // platform -> { token, ownerId, username, source, isLocked }
-  const ownerCodes = new Map(); // platform -> { code, until }
   let serverLog = null;
   let isStarted = false;
 
@@ -47,10 +64,7 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
 
   const hub = (platform) => ({
     async claimOwner(code, chatId) {
-      const expected = ownerCodes.get(platform);
-      if (expected?.code !== code || expected.until < Date.now()) return false;
-      ownerCodes.delete(platform);
-      await repository.saveBot(platform, { ownerId: chatId });
+      if (!(await repository.claimOwner(platform, hash(code), chatId))) return false;
       settings.get(platform).ownerId = chatId;
       running.get(platform).setOwner(chatId);
       return true;
@@ -87,6 +101,7 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
       getContent,
       hub: hub(platform),
       onUsername: (name) => repository.saveBot(platform, { username: name }),
+      webhookBase,
       fetch,
     });
     running.set(platform, bot);
@@ -97,7 +112,14 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
   async function halt(platform) {
     const bot = running.get(platform);
     running.delete(platform);
-    if (bot) await Promise.race([bot.stop(), wait(LONGEST_STOP)]);
+    if (bot) await atMost(LONGEST_STOP, bot.stop());
+  }
+
+  /** Halts a bot whose token is taken away, so its messenger stops calling this site. */
+  async function dismiss(platform) {
+    const bot = running.get(platform);
+    if (bot) await atMost(LONGEST_STOP, bot.leave());
+    await halt(platform);
   }
 
   // One change at a time, or two people could start the same bot twice.
@@ -108,15 +130,46 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
     return result;
   };
 
-  const rows = await repository.findBots();
-  for (const platform of Object.keys(PLATFORMS)) {
-    const found = readSettings(
-      platform,
-      rows.find((row) => row.platform === platform),
-    );
-    if (!found) continue;
-    settings.set(platform, found);
-    launch(platform);
+  /** Brings the bots in line with the database. */
+  async function sync() {
+    const rows = await repository.findBots();
+    for (const platform of Object.keys(PLATFORMS)) {
+      const known = settings.get(platform);
+      const found = readSettings(
+        platform,
+        rows.find((row) => row.platform === platform),
+      );
+      if (found && found.token === known?.token && found.source === known.source) {
+        settings.set(platform, found);
+        const bot = running.get(platform);
+        if (found.ownerId !== known.ownerId) bot?.setOwner(found.ownerId);
+        bot?.check();
+        continue;
+      }
+      if (known) await halt(platform);
+      settings.delete(platform);
+      if (!found) continue;
+      settings.set(platform, found);
+      launch(platform);
+    }
+  }
+  await sync();
+
+  let refreshedAt = Date.now();
+  /** Looks up what another server may have changed. Alone, with polling, there is nothing to look up. */
+  async function refresh({ every = 0 } = {}) {
+    if (!webhookBase || Date.now() - refreshedAt < every) return;
+    refreshedAt = Date.now();
+    await inTurn(sync);
+  }
+
+  const findByKey = (platform, key) => {
+    const bot = running.get(platform);
+    return bot?.webhookKey && isSame(bot.webhookKey, key) ? bot : null;
+  };
+
+  async function notifyOwners() {
+    await Promise.all([...running.values()].map((bot) => bot.notifyOwner()));
   }
 
   /** Asks the messenger whose token this is, so a typing mistake shows at once. */
@@ -143,14 +196,17 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
   }
 
   /** Link and command that make whoever uses them first the owner, for a quarter of an hour. */
-  function createOwnerLink(platform) {
+  async function createOwnerLink(platform) {
     const bot = requireBot(platform);
     const code = OWNER_CODE + randomBytes(16).toString('base64url');
     const link = bot.chatLink(code);
     if (!link) {
       throw new ApiError(409, 'bot_off', 'ربات هنوز وصل نشده است. چند ثانیه دیگر امتحان کنید.');
     }
-    ownerCodes.set(platform, { code, until: Date.now() + OWNER_LINK_LIFETIME });
+    await repository.saveBot(platform, {
+      ownerCodeHash: hash(code),
+      ownerCodeUntil: new Date(Date.now() + OWNER_LINK_LIFETIME),
+    });
     return { url: link.url, command: `/start ${code}` };
   }
 
@@ -172,11 +228,41 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
       [...running.values()].map((bot) => bot.chatLink(startCode)).filter(Boolean),
 
     /** Never throws. */
-    async notifyOwners() {
-      await Promise.all([...running.values()].map((bot) => bot.notifyOwner()));
+    notifyOwners,
+
+    /**
+     * Tells the owners about a request that just came in. With polling the visitor does not wait for it.
+     * With a webhook they do, for a moment, because the server may sleep once they have their answer.
+     */
+    async announce() {
+      if (!webhookBase) {
+        notifyOwners();
+        return;
+      }
+      const told = refresh()
+        .then(notifyOwners)
+        .catch((error) => serverLog?.error(error));
+      await atMost(LONGEST_WAIT, told);
+    },
+
+    /** For every request to the site: now and then it looks whether something changed. Never throws. */
+    keepFresh() {
+      refresh({ every: REFRESH_EVERY }).catch((error) => serverLog?.error(error));
+    },
+
+    /** An update brought by a messenger. Returns false when the secret in the address is wrong. */
+    async receive(platform, key, update) {
+      // A known address: the owner may have changed. An unknown one: the bot may be new.
+      await refresh({ every: findByKey(platform, key) ? 0 : LOOKUP_EVERY });
+      const bot = findByKey(platform, key);
+      if (!bot) return false;
+      await bot.receive(update);
+      return true;
     },
 
     /* ---------- for the admin panel ---------- */
+
+    refresh,
 
     describe: () =>
       Object.entries(PLATFORMS).map(([platform, { label, father }]) => {
@@ -213,11 +299,13 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
           sealedToken: box.lock(token, platform),
           username,
           ownerId,
+          ownerCodeHash: null,
+          ownerCodeUntil: null,
         });
-        await halt(platform);
-        ownerCodes.delete(platform);
+        await dismiss(platform);
         settings.set(platform, { token, ownerId, username, source: 'panel', isLocked: false });
         launch(platform);
+        await atMost(LONGEST_WAIT, webhookBase ? running.get(platform).check() : null);
         return ownerId ? null : createOwnerLink(platform);
       }),
 
@@ -232,8 +320,7 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
           );
         }
         await repository.removeBot(platform);
-        await halt(platform);
-        ownerCodes.delete(platform);
+        await dismiss(platform);
         settings.delete(platform);
         const fallback = readSettings(platform, null);
         if (!fallback) return;
@@ -261,6 +348,7 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
 
     /** Names of the messengers on which this customer can be written to. */
     async findMessengers(leadId) {
+      await refresh();
       const keys = await repository.findChatsOfLead(leadId);
       const platforms = keys.map((key) => parseChatKey(key).platform);
       return [...new Set(platforms)]
@@ -270,6 +358,7 @@ export async function createBots({ db, getContent, envBot = null, secretKey = nu
 
     /** Writes to the customer of a request where they used the bot last. Returns the messenger's name. */
     async sendToCustomer(leadId, text) {
+      await refresh();
       const keys = await repository.findChatsOfLead(leadId);
       const key = keys.find((item) => running.has(parseChatKey(item).platform));
       if (!key) {

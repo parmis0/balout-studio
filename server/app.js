@@ -4,6 +4,7 @@ import rateLimit from '@fastify/rate-limit';
 import { sql } from 'drizzle-orm';
 import Fastify from 'fastify';
 import { adminRoutes } from './admin/routes.js';
+import { botWebhookRoutes } from './bot/routes.js';
 import { createPageData } from './content/page.js';
 import { contentRoutes } from './content/routes.js';
 import { createContentService } from './content/service.js';
@@ -41,9 +42,14 @@ export async function buildApp({
   const app = Fastify({
     logger: {
       level: logLevel,
-      // Without what comes after "?": a search in the panel holds names and phone numbers.
+      // Without what comes after "?": a search in the panel holds names and phone numbers. And without
+      // the secret in the address a messenger calls.
       serializers: {
-        req: ({ method, url, ip }) => ({ method, url: url.split('?')[0], remoteAddress: ip }),
+        req: ({ method, url, ip }) => ({
+          method,
+          url: url.split('?')[0].replace(/^(\/api\/v1\/bots\/[^/]*\/).+/, '$1…'),
+          remoteAddress: ip,
+        }),
       },
     },
     trustProxy: trustProxy || false,
@@ -57,6 +63,11 @@ export async function buildApp({
   await app.register(helmet, { contentSecurityPolicy });
   await app.register(rateLimit, { global: false });
   await app.register(cookie);
+
+  if (bots) {
+    app.addHook('onRequest', async () => bots.keepFresh());
+    await app.register(botWebhookRoutes, { prefix: '/api/v1', bots });
+  }
 
   // Limited, because each call keeps a database awake that sleeps when idle.
   const healthLimit = { max: 30, timeWindow: '1 minute' };

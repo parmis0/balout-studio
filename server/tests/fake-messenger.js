@@ -6,6 +6,7 @@ export function createFakeMessenger() {
   const queue = [];
   const failures = [];
   let messageId = 100;
+  let webhook = {};
   let updateId = 1;
 
   const results = {
@@ -15,6 +16,13 @@ export function createFakeMessenger() {
       for (let i = 0; !queue.length && timeout && i < 500; i++) await wait(10, null, { signal });
       return [...queue];
     },
+    setWebhook: ({ url }) => {
+      webhook = { url, pending_update_count: 0 };
+    },
+    deleteWebhook: () => {
+      webhook = {};
+    },
+    getWebhookInfo: () => ({ url: '', ...webhook }),
     sendMessage: () => ({ message_id: ++messageId }),
     forwardMessage: () => ({ message_id: ++messageId }),
   };
@@ -43,6 +51,8 @@ export function createFakeMessenger() {
       calls
         .filter(({ method, payload }) => method === 'sendMessage' && payload.chat_id === chatId)
         .map(({ payload }) => payload),
+    /** What getWebhookInfo answers, with `changes` made to it first. */
+    webhook: (changes) => Object.assign(webhook, changes),
     lastMessageId: () => messageId,
     clear: () => calls.splice(0),
   };

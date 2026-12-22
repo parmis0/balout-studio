@@ -64,6 +64,9 @@ export const bots = pgTable('bots', {
   username: text(),
   // Conversation of the person who gets the requests and questions.
   ownerId: bigint('owner_id', { mode: 'number' }),
+  // SHA-256 of the code in the link that makes somebody the owner, and how long it works.
+  ownerCodeHash: text('owner_code_hash'),
+  ownerCodeUntil: timestamp('owner_code_until', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

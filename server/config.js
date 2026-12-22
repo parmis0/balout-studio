@@ -31,6 +31,9 @@ const schema = z
       emptyAsMissing,
       z.string().trim().min(32, 'needs 32 or more random characters').optional(),
     ),
+    // Set by Vercel itself.
+    VERCEL: z.string().optional(),
+    VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
     // Optional: bots are easier to connect in the panel, which also wins over this.
     BOT_TOKEN: z.preprocess(
@@ -64,15 +67,22 @@ export function loadConfig(env = process.env) {
 
   const { NODE_ENV, HOST, PORT, DATABASE_URL, TRUST_PROXY, SITE_URL, LOG_LEVEL } = result.data;
   const { BOT_TOKEN, BOT_PLATFORM, BOT_OWNER_ID, SECRET_KEY } = result.data;
+  const { VERCEL, VERCEL_PROJECT_PRODUCTION_URL } = result.data;
   const isProduction = NODE_ENV === 'production';
+  const address =
+    SITE_URL ??
+    (VERCEL && VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : null);
   return {
     isProduction,
     host: HOST || (isProduction ? '0.0.0.0' : '127.0.0.1'),
     port: PORT,
     databaseUrl: DATABASE_URL || null,
-    trustProxy: TRUST_PROXY,
+    // Vercel overwrites x-forwarded-for, so what it says is true there.
+    trustProxy: TRUST_PROXY || (VERCEL ? true : ''),
     siteUrl: SITE_URL ?? null,
     logLevel: LOG_LEVEL,
+    // Where the messengers bring the messages of the bots; null: the bots fetch them.
+    webhookBase: isProduction && address?.startsWith('https://') ? address : null,
     secretKey: SECRET_KEY ?? (isProduction ? null : DEVELOPMENT_KEY),
     bot: BOT_TOKEN
       ? { token: BOT_TOKEN, platform: BOT_PLATFORM, ownerId: BOT_OWNER_ID ?? null }

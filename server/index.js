@@ -12,6 +12,7 @@ const bots = await createBots({
   getContent: content.getContent,
   envBot: config.bot,
   secretKey: config.secretKey,
+  webhookBase: config.webhookBase,
 });
 const app = await buildApp({
   db: database.db,

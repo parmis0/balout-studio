@@ -10,8 +10,7 @@ export async function leadRoutes(app, { db, bots }) {
 
   app.post('/leads', { config: { rateLimit } }, async (request, reply) => {
     const { lead, created } = await service.submit(parseLead(request.body));
-    // Not awaited: the visitor's answer does not depend on the messenger.
-    if (created) bots?.notifyOwners();
+    if (created) await bots?.announce();
     const { trackingCode, createdAt, chatCode } = lead;
     const chats = bots?.links(chatCode) ?? [];
     return reply.code(created ? 201 : 200).send({ data: { trackingCode, createdAt, chats } });

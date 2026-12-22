@@ -7,7 +7,8 @@ import { createAdminRepository } from '../admin/repository.js';
 import { buildApp } from '../app.js';
 import { createBots } from '../bot/manager.js';
 import { createContentService } from '../content/service.js';
-import { openDatabase } from '../db/client.js';
+import { loadConfig } from '../config.js';
+import { openDatabase, retryWhileUnreachable } from '../db/client.js';
 import { botChats, bots as botsTable, leads, ownerMessages } from '../db/schema.js';
 import { createSecretBox } from '../lib/secret-box.js';
 import { createFakeMessenger } from './fake-messenger.js';
@@ -306,4 +307,154 @@ test('locked secrets open only with the same key, for the same place and unchang
   assert.equal(createSecretBox(`x${SECRET}`).open(sealed, 'bale'), null);
   assert.equal(box.open(`${sealed.slice(0, -2)}AA`, 'bale'), null);
   assert.equal(box.open('nonsense', 'bale'), null);
+});
+
+describe('with a webhook, on servers that sleep', () => {
+  const SITE = 'https://balout.example';
+  let others;
+
+  /** One more server on the same database, as a host starts them when it needs to. */
+  async function openAnother() {
+    const itsBots = await createBots({
+      db: database.db,
+      getContent: content.getContent,
+      secretKey: SECRET,
+      webhookBase: SITE,
+      fetch,
+    });
+    const itsApp = await buildApp({ db: database.db, content, bots: itsBots, logLevel: 'silent' });
+    itsBots.start();
+    others.push({ bots: itsBots, app: itsApp });
+    return itsApp;
+  }
+  const addressOf = (messenger) =>
+    messenger.calls.findLast(({ method }) => method === 'setWebhook').payload.url;
+  /** The messenger brings a message; what it caused is done when the answer is there. */
+  const bring = (server, messenger, chatId, text, extra) =>
+    server.inject({
+      method: 'POST',
+      url: new URL(addressOf(messenger)).pathname,
+      payload: {
+        update_id: 1,
+        message: { message_id: 1, chat: { id: chatId, type: 'private' }, text, ...extra },
+      },
+    });
+
+  beforeEach(async () => {
+    others = [];
+    await close();
+    await open({ webhookBase: SITE });
+  });
+  afterEach(async () => {
+    for (const other of others) {
+      await other.bots.stop();
+      await other.app.close();
+    }
+  });
+
+  test('the messenger is told where to go and nothing is fetched', async () => {
+    assert.equal((await connect('bale')).statusCode, 200);
+    assert.equal((await describeBot('bale')).state, 'online');
+    assert.match(addressOf(bale), /^https:\/\/balout\.example\/api\/v1\/bots\/bale\/[\w-]{43}$/);
+    assert.doesNotMatch(addressOf(bale), /bale-secret/);
+    assert.ok(!bale.calls.some(({ method }) => method === 'getUpdates'));
+    await bring(app, bale, CUSTOMER, 'قیمت متری چند؟');
+    assert.equal(bale.sentTo(CUSTOMER).length, 1);
+  });
+
+  test('only the messenger gets in', async () => {
+    await connect('bale');
+    const path = new URL(addressOf(bale)).pathname;
+    const send = (url, payload = { update_id: 1 }) => app.inject({ method: 'POST', url, payload });
+    assert.equal((await send(path)).statusCode, 200);
+    assert.equal((await send(`${path.slice(0, -1)}!`)).statusCode, 404);
+    assert.equal((await send(path.replace('/bale/', '/telegram/'))).statusCode, 404);
+    assert.equal((await send('/api/v1/bots/nothing/x')).statusCode, 404);
+    assert.equal((await app.inject({ method: 'POST', url: path })).statusCode, 404);
+  });
+
+  test('the owner link, the owner and the requests work across servers', async () => {
+    const { ownerLink } = (await connect('telegram')).json().meta;
+    const second = await openAnother();
+    await bring(second, telegram, OWNER, ownerLink.command);
+    await bring(app, telegram, 6, ownerLink.command);
+    assert.match(texts(telegram, OWNER)[0], /وصل شد/);
+    assert.match(texts(telegram, 6)[0], /قدیمی/);
+    assert.equal((await describeBot('telegram')).hasOwner, true);
+
+    // Told before the visitor has the answer: the server may sleep right after.
+    const lead = await sendLead();
+    assert.match(texts(telegram, OWNER).at(-1), new RegExp(lead.trackingCode));
+  });
+
+  test('a server that slept through the connection of a bot still knows it', async () => {
+    const second = await openAnother();
+    await connect('bale');
+    const response = await bring(second, bale, CUSTOMER, 'سلام');
+    // Looked up at most every few seconds, so the first try may be refused; the messenger repeats it.
+    assert.ok([200, 404].includes(response.statusCode));
+    others[0].bots.refresh();
+    await until(async () => (await bring(second, bale, CUSTOMER, 'سلام')).statusCode === 200);
+    await call('POST', '/admin/bots/bale/removal', { currentPassword: ACCOUNT.password });
+    assert.equal(bale.calls.at(-1).method, 'deleteWebhook');
+    await others[0].bots.refresh();
+    assert.deepEqual(others[0].bots.links(), []);
+  });
+
+  test('waking up asks once and does not register again', async () => {
+    await connect('bale');
+    bale.clear();
+    await openAnother();
+    await until(() => others[0].bots.describe()[1].state === 'online');
+    assert.deepEqual(
+      bale.calls.map(({ method }) => method),
+      ['getWebhookInfo'],
+    );
+  });
+
+  test('a site the messenger cannot reach is shown in the panel and takes the button away', async () => {
+    await connect('telegram');
+    telegram.webhook({ pending_update_count: 2, last_error_date: Date.now() / 1000 });
+    await openAnother();
+    await until(() => others[0].bots.describe()[0].state === 'undelivered');
+    assert.deepEqual(others[0].bots.links(), []);
+  });
+
+  test('a messenger that does not answer once leaves the button', async () => {
+    await connect('bale');
+    for (let i = 0; i < 3; i++) bale.failNext('getWebhookInfo');
+    await openAnother();
+    assert.equal(others[0].bots.links().length, 1);
+  });
+});
+
+test('webhooks are for a public address only', () => {
+  const online = { NODE_ENV: 'production', DATABASE_URL: 'postgresql://x' };
+  const baseOf = (env) => loadConfig(env).webhookBase;
+  assert.equal(baseOf({ ...online, SITE_URL: 'https://a.example' }), 'https://a.example');
+  assert.equal(baseOf({ ...online, SITE_URL: 'http://a.example' }), null);
+  assert.equal(baseOf({ SITE_URL: 'https://a.example' }), null);
+  assert.equal(baseOf(online), null);
+  const vercel = { ...online, VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'a.vercel.app' };
+  assert.equal(baseOf(vercel), 'https://a.vercel.app');
+  assert.equal(loadConfig(vercel).trustProxy, true);
+});
+
+test('a database that is still waking up gets another try, a wrong password does not', async () => {
+  const failing = (error, times) => {
+    let calls = 0;
+    const run = async () => {
+      calls += 1;
+      if (calls <= times) throw error;
+      return calls;
+    };
+    return { run, count: () => calls };
+  };
+  const timeout = new Error('Connection terminated due to connection timeout');
+  const options = { delay: 1 };
+  assert.equal(await retryWhileUnreachable(failing(timeout, 2).run, options), 3);
+  await assert.rejects(retryWhileUnreachable(failing(timeout, 9).run, options));
+  const wrong = failing(Object.assign(new Error('password'), { code: '28P01' }), 9);
+  await assert.rejects(retryWhileUnreachable(wrong.run, options));
+  assert.equal(wrong.count(), 1);
 });

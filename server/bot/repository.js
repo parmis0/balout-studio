@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ne, notExists } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ne, notExists } from 'drizzle-orm';
 import { bots, botChats, leads, ownerMessages } from '../db/schema.js';
 
 export const createBotRepository = (db) => ({
@@ -12,6 +12,22 @@ export const createBotRepository = (db) => ({
       .insert(bots)
       .values({ platform, ...values })
       .onConflictDoUpdate({ target: bots.platform, set: values });
+  },
+
+  /** Makes this conversation the owner's. A code works once, and only for a while. */
+  async claimOwner(platform, ownerCodeHash, ownerId) {
+    const claimed = await db
+      .update(bots)
+      .set({ ownerId, ownerCodeHash: null, ownerCodeUntil: null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(bots.platform, platform),
+          eq(bots.ownerCodeHash, ownerCodeHash),
+          gt(bots.ownerCodeUntil, new Date()),
+        ),
+      )
+      .returning({ platform: bots.platform });
+    return claimed.length > 0;
   },
 
   async removeBot(platform) {

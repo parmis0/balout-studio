@@ -1,8 +1,14 @@
 import { mkdir } from 'node:fs/promises';
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const migrationsFolder = fileURLToPath(new URL('./migrations', import.meta.url));
 const LOCAL_FOLDER = fileURLToPath(new URL('../../.data/db', import.meta.url));
+
+// No connection, or a database that is still starting (57P03); not a wrong password or address.
+const isUnreachable = ({ code, message = '' }) =>
+  ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN', '57P03'].includes(code) ||
+  /timeout|terminated unexpectedly/i.test(message);
 
 async function connectPostgres(url) {
   const [{ Pool }, { drizzle }, { migrate }] = await Promise.all([
@@ -28,6 +34,18 @@ async function connectLocal(folder) {
   return { db: drizzle({ client }), migrate, close: () => client.close() };
 }
 
+/** A database that sleeps when idle, as Neon's does, may refuse the first connections. */
+export async function retryWhileUnreachable(run, { attempts = 4, delay = 500 } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      if (attempt === attempts || !isUnreachable(error.cause ?? error)) throw error;
+      await wait(delay * attempt);
+    }
+  }
+}
+
 /**
  * Connects and applies pending migrations.
  * Without a `url` a local database in .data/db is used, or a temporary one with `inMemory`.
@@ -37,7 +55,7 @@ export async function openDatabase({ url = null, inMemory = false } = {}) {
     ? await connectPostgres(url)
     : await connectLocal(inMemory ? undefined : LOCAL_FOLDER);
   try {
-    await migrate(db, { migrationsFolder });
+    await retryWhileUnreachable(() => migrate(db, { migrationsFolder }));
   } catch (error) {
     await close();
     throw error;

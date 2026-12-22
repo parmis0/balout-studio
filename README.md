@@ -61,7 +61,7 @@ Without Docker: `npm run build`, then `npm start`. Both ways need these variable
 - `DATABASE_URL`: address of a PostgreSQL database. Migrations are applied at start.
 - `SITE_URL`: public address, for example `https://example.com`. Without it there is no canonical link,
   sitemap, structured data or preview picture.
-- `TRUST_PROXY`: addresses of the proxies in front of the server, for most hosts `loopback,uniquelocal`.
+- `TRUST_PROXY` (not needed on Vercel): addresses of the proxies in front of the server, for most hosts `loopback,uniquelocal`.
   Without it all visitors count as one, the rate limit blocks real customers, and the panel's cookie is
   not marked as HTTPS only.
 
@@ -87,7 +87,11 @@ The link holds a secret code that works once, within 7 days.
 - The owner answers a customer by replying to the message the bot sent them, also when the customer is on the
   other messenger. The panel can write to the customer of a request too.
 - Photos, voices and files reach the owner when both use the same messenger.
-- Only one server may run per token: use a second bot for development once the site is online.
+- In production with an `https` address (`SITE_URL`, or the one Vercel provides) the messengers bring each
+  message to `POST /api/v1/bots/:platform/:key`, which also wakes a host that sleeps when idle. Everywhere
+  else the bots fetch their messages, and then only one server may run per token.
+- Use a second bot for development once the site is online: starting the same one on your computer takes the
+  messages away from the site for a while.
 - The host must be able to reach `api.telegram.org` and `tapi.bale.ai`.
 - One bot can also be set with `BOT_TOKEN`, `BOT_PLATFORM` and `BOT_OWNER_ID` (send `/id` to the bot for the
   number). What is set in the panel wins.
@@ -151,7 +155,7 @@ server/
   index.js          Starts the server
   app.js            Plugins, security headers and routes
   db/               Tables, migrations and the connection
-  bot/              Telegram and Bale assistants: manager -> polling -> conversation -> topics
+  bot/              Telegram and Bale assistants: manager -> webhook or polling -> conversation -> topics
   admin/            Login and the API of the panel
   content/          Saved texts and photos, and the page that holds them
   leads/            Requests: route -> validation -> service -> repository

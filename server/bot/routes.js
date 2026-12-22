@@ -17,6 +17,19 @@ const connection = z.object({
     .regex(/^\d+:[\w-]+$/),
 });
 
+/** Where the messengers bring messages when the bots do not fetch them. The key keeps others out. */
+export async function botWebhookRoutes(app, { bots }) {
+  // A message of 4096 letters that answers another long one, with every letter written as \uXXXX.
+  const options = { bodyLimit: 1024 * 1024 };
+  app.post('/bots/:platform/:key', options, async (request) => {
+    const { platform, key } = request.params;
+    const update = request.body;
+    const isKnown = update instanceof Object && (await bots.receive(platform, key, update));
+    if (!isKnown) throw new ApiError(404, 'not_found', 'چنین نشانی‌ای نیست.');
+    return { ok: true };
+  });
+}
+
 /**
  * The bots page. Registered inside the secured part of the admin routes. A token is only taken in, no
  * answer ever holds one. Whoever controls a bot reads what customers write, so each change asks for the
@@ -45,6 +58,9 @@ export async function botAdminRoutes(app, { bots, confirm }) {
     return result.data;
   }
 
+  // Another server may have changed something, see manager.js.
+  app.addHook('preHandler', () => bots.refresh());
+
   app.get('/bots', async () => list());
 
   app.put('/bots/:platform', { config: { rateLimit: changeLimit } }, async (request) => {
@@ -58,7 +74,7 @@ export async function botAdminRoutes(app, { bots, confirm }) {
   app.post('/bots/:platform/owner-link', async (request) => {
     const platform = readPlatform(request);
     await readConfirmed(request, confirmation);
-    return { data: bots.createOwnerLink(platform) };
+    return { data: await bots.createOwnerLink(platform) };
   });
 
   // Not DELETE: it carries the password, and some proxies drop the body of a DELETE.

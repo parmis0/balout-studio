@@ -10,6 +10,8 @@ export const PLATFORMS = {
     link: 'https://t.me',
     father: 'https://t.me/BotFather',
     updateOptions: { allowed_updates: ['message', 'callback_query'] },
+    // One at a time, so messages are answered in their order.
+    webhookOptions: { max_connections: 1 },
   },
   bale: {
     label: 'بله',
@@ -17,6 +19,7 @@ export const PLATFORMS = {
     link: 'https://ble.ir',
     father: 'https://ble.ir/botfather',
     updateOptions: {},
+    webhookOptions: {},
   },
 };
 

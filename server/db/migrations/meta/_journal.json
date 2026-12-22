@@ -43,6 +43,13 @@
       "when": 1797939873339,
       "tag": "0005_connect_bots_in_panel",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797944913752,
+      "tag": "0006_keep_owner_links",
+      "breakpoints": true
     }
   ]
 }
